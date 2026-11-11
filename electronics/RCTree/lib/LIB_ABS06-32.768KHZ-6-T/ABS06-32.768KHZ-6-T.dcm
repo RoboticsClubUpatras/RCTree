@@ -1,0 +1,9 @@
+EESchema-DOCLIB  Version 2.0
+#
+$CMP ABS06-32.768KHZ-6-T
+D Inductor Power Shielded/Molded Wirewound 4.7uH 20% 100KHz Carbonyl Powder 13.5A 0.0084Ohm DCR T/R
+K
+F https://abracon.com/Resonators/ABS06.pdf
+$ENDCMP
+#
+#End Doc Library

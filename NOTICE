@@ -1,0 +1,27 @@
+RCTree - PCB Christmas tree: hardware, firmware, control app, carrying case
+Copyright 2026 Ilias Kringos
+https://github.com/RoboticsClubUpatras/RCTree
+
+A redesign of the Robotics Club (University of Patras) PCB Christmas tree.
+
+Licensing
+  Software (software/firmware, software/app, scripts, tools, the case
+  generators in mechanical/case): Apache License 2.0, see LICENSE.
+
+  Hardware design files (electronics/), the carrying case models
+  (mechanical/case/*.3mf), documentation, images and videos (docs/,
+  README.md): Creative Commons Attribution 4.0 International (CC BY 4.0),
+  see LICENSE-CC-BY-4.0.txt.
+
+Attribution
+  When you use, modify or redistribute any part of this project, credit it
+  as:
+      "RCTree by Ilias Kringos (https://github.com/RoboticsClubUpatras/RCTree)"
+  and keep this NOTICE file (Apache-2.0, section 4d) or an equivalent
+  credit (CC BY 4.0, section 3a) with your copy, and say if you changed it.
+
+Third-party components
+  software/app/rctree_app/vendor/iro: iro.js colour picker, Mozilla Public
+  License 2.0 (see its LICENSE file).
+  software/firmware/app/src/usb/usbd_cdc_ncm_rct.c: derived from Zephyr's
+  CDC-NCM class, Copyright (c) 2024 Nordic Semiconductor ASA, Apache-2.0.

@@ -1,0 +1,9 @@
+EESchema-DOCLIB  Version 2.0
+#
+$CMP CMT-0525-75-SMT-TR
+D 5 mm, 3 Vo-p, 75 dB, Surface Mount (SMT), Magnetic Audio Transducer Buzzer
+K
+F https://www.sameskydevices.com/product/resource/cpt-2016-75-smt-tr.pdf
+$ENDCMP
+#
+#End Doc Library

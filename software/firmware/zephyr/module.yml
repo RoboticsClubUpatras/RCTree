@@ -1,0 +1,8 @@
+# Out-of-tree Zephyr module for RCTree: board, bindings, drivers, libraries.
+name: rctree
+build:
+  cmake: .
+  kconfig: Kconfig
+  settings:
+    board_root: .
+    dts_root: .

@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+
+CONFIG_ARM_MPU=y
+CONFIG_GPIO=y
+
+# No UART is routed on this board. Console and logging go over SEGGER RTT
+# on the SWD connector (enabled by the application, see app/prj.conf).
+CONFIG_SERIAL=n
+
+# I2C2 (right half) and I2C3 (left half) share IRQ 24 on the G0B1
+CONFIG_SHARED_INTERRUPTS=y

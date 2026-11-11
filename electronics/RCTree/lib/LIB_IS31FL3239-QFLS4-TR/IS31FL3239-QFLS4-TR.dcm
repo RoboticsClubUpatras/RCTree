@@ -1,0 +1,9 @@
+EESchema-DOCLIB  Version 2.0
+#
+$CMP IS31FL3239-QFLS4-TR
+D IC INDEPENDENT PWM CONTROL LED D
+K
+F https://www.mouser.it/datasheet/2/198/IS31FL3239_DS-1839494.pdf
+$ENDCMP
+#
+#End Doc Library

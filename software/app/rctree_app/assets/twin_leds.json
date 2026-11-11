@@ -1,0 +1,537 @@
+{
+ "units": "mm",
+ "leds": [
+  {
+   "index": 0,
+   "name": "RIGHT_LED12",
+   "controller": 1,
+   "pos": [
+    1.94,
+    -2.47,
+    92.38
+   ],
+   "normal": [
+    1,
+    0,
+    0
+   ],
+   "tier": 0,
+   "blade": 1,
+   "azimuth": 45,
+   "match_err_mm": 1.14
+  },
+  {
+   "index": 1,
+   "name": "RIGHT_LED11",
+   "controller": 1,
+   "pos": [
+    -1.94,
+    -2.47,
+    92.38
+   ],
+   "normal": [
+    -1,
+    0,
+    0
+   ],
+   "tier": 0,
+   "blade": 1,
+   "azimuth": 135,
+   "match_err_mm": 1.14
+  },
+  {
+   "index": 2,
+   "name": "LEFT_LED12",
+   "controller": 2,
+   "pos": [
+    -1.94,
+    2.47,
+    92.38
+   ],
+   "normal": [
+    -1,
+    0,
+    0
+   ],
+   "tier": 0,
+   "blade": 3,
+   "azimuth": 225,
+   "match_err_mm": 1.14
+  },
+  {
+   "index": 3,
+   "name": "LEFT_LED11",
+   "controller": 2,
+   "pos": [
+    1.94,
+    2.47,
+    92.38
+   ],
+   "normal": [
+    1,
+    0,
+    0
+   ],
+   "tier": 0,
+   "blade": 3,
+   "azimuth": 315,
+   "match_err_mm": 1.14
+  },
+  {
+   "index": 4,
+   "name": "MAIN_LED11",
+   "controller": 0,
+   "pos": [
+    12.55,
+    -1.94,
+    70.58
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "tier": 1,
+   "blade": 0,
+   "azimuth": 45,
+   "match_err_mm": 1.14
+  },
+  {
+   "index": 5,
+   "name": "RIGHT_LED9",
+   "controller": 1,
+   "pos": [
+    1.94,
+    -13.72,
+    70.61
+   ],
+   "normal": [
+    1,
+    0,
+    0
+   ],
+   "tier": 1,
+   "blade": 1,
+   "azimuth": 45,
+   "match_err_mm": 1.14
+  },
+  {
+   "index": 6,
+   "name": "RIGHT_LED10",
+   "controller": 1,
+   "pos": [
+    -1.94,
+    -13.72,
+    70.61
+   ],
+   "normal": [
+    -1,
+    0,
+    0
+   ],
+   "tier": 1,
+   "blade": 1,
+   "azimuth": 135,
+   "match_err_mm": 1.14
+  },
+  {
+   "index": 7,
+   "name": "MAIN_LED1",
+   "controller": 0,
+   "pos": [
+    -12.55,
+    -1.94,
+    70.58
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "tier": 1,
+   "blade": 2,
+   "azimuth": 135,
+   "match_err_mm": 1.14
+  },
+  {
+   "index": 8,
+   "name": "MAIN_LED2",
+   "controller": 0,
+   "pos": [
+    -12.55,
+    1.94,
+    70.58
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "tier": 1,
+   "blade": 2,
+   "azimuth": 225,
+   "match_err_mm": 1.14
+  },
+  {
+   "index": 9,
+   "name": "LEFT_LED9",
+   "controller": 2,
+   "pos": [
+    -1.94,
+    13.72,
+    70.61
+   ],
+   "normal": [
+    -1,
+    0,
+    0
+   ],
+   "tier": 1,
+   "blade": 3,
+   "azimuth": 225,
+   "match_err_mm": 1.14
+  },
+  {
+   "index": 10,
+   "name": "LEFT_LED10",
+   "controller": 2,
+   "pos": [
+    1.94,
+    13.72,
+    70.61
+   ],
+   "normal": [
+    1,
+    0,
+    0
+   ],
+   "tier": 1,
+   "blade": 3,
+   "azimuth": 315,
+   "match_err_mm": 1.14
+  },
+  {
+   "index": 11,
+   "name": "MAIN_LED12",
+   "controller": 0,
+   "pos": [
+    12.55,
+    1.94,
+    70.58
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "tier": 1,
+   "blade": 0,
+   "azimuth": 315,
+   "match_err_mm": 1.14
+  },
+  {
+   "index": 12,
+   "name": "MAIN_LED9",
+   "controller": 0,
+   "pos": [
+    22.6,
+    -1.94,
+    36.63
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "tier": 2,
+   "blade": 0,
+   "azimuth": 45,
+   "match_err_mm": 1.14
+  },
+  {
+   "index": 13,
+   "name": "RIGHT_LED7",
+   "controller": 1,
+   "pos": [
+    1.94,
+    -23.82,
+    36.66
+   ],
+   "normal": [
+    1,
+    0,
+    0
+   ],
+   "tier": 2,
+   "blade": 1,
+   "azimuth": 45,
+   "match_err_mm": 1.14
+  },
+  {
+   "index": 14,
+   "name": "RIGHT_LED8",
+   "controller": 1,
+   "pos": [
+    -1.94,
+    -23.82,
+    36.66
+   ],
+   "normal": [
+    -1,
+    0,
+    0
+   ],
+   "tier": 2,
+   "blade": 1,
+   "azimuth": 135,
+   "match_err_mm": 1.14
+  },
+  {
+   "index": 15,
+   "name": "MAIN_LED3",
+   "controller": 0,
+   "pos": [
+    -22.55,
+    -1.94,
+    36.68
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "tier": 2,
+   "blade": 2,
+   "azimuth": 135,
+   "match_err_mm": 1.14
+  },
+  {
+   "index": 16,
+   "name": "MAIN_LED4",
+   "controller": 0,
+   "pos": [
+    -22.55,
+    1.94,
+    36.68
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "tier": 2,
+   "blade": 2,
+   "azimuth": 225,
+   "match_err_mm": 1.14
+  },
+  {
+   "index": 17,
+   "name": "LEFT_LED7",
+   "controller": 2,
+   "pos": [
+    -1.94,
+    23.82,
+    36.66
+   ],
+   "normal": [
+    -1,
+    0,
+    0
+   ],
+   "tier": 2,
+   "blade": 3,
+   "azimuth": 225,
+   "match_err_mm": 1.14
+  },
+  {
+   "index": 18,
+   "name": "LEFT_LED8",
+   "controller": 2,
+   "pos": [
+    1.94,
+    23.82,
+    36.66
+   ],
+   "normal": [
+    1,
+    0,
+    0
+   ],
+   "tier": 2,
+   "blade": 3,
+   "azimuth": 315,
+   "match_err_mm": 1.14
+  },
+  {
+   "index": 19,
+   "name": "MAIN_LED10",
+   "controller": 0,
+   "pos": [
+    22.6,
+    1.94,
+    36.63
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "tier": 2,
+   "blade": 0,
+   "azimuth": 315,
+   "match_err_mm": 1.14
+  },
+  {
+   "index": 20,
+   "name": "MAIN_LED7",
+   "controller": 0,
+   "pos": [
+    35.0,
+    -1.94,
+    1.83
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "tier": 3,
+   "blade": 0,
+   "azimuth": 45,
+   "match_err_mm": 1.14
+  },
+  {
+   "index": 21,
+   "name": "RIGHT_LED2",
+   "controller": 1,
+   "pos": [
+    1.94,
+    -36.15,
+    1.86
+   ],
+   "normal": [
+    1,
+    0,
+    0
+   ],
+   "tier": 3,
+   "blade": 1,
+   "azimuth": 45,
+   "match_err_mm": 1.14
+  },
+  {
+   "index": 22,
+   "name": "RIGHT_LED3",
+   "controller": 1,
+   "pos": [
+    -1.94,
+    -36.15,
+    1.86
+   ],
+   "normal": [
+    -1,
+    0,
+    0
+   ],
+   "tier": 3,
+   "blade": 1,
+   "azimuth": 135,
+   "match_err_mm": 1.14
+  },
+  {
+   "index": 23,
+   "name": "MAIN_LED5",
+   "controller": 0,
+   "pos": [
+    -35.2,
+    -1.94,
+    1.83
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "tier": 3,
+   "blade": 2,
+   "azimuth": 135,
+   "match_err_mm": 1.14
+  },
+  {
+   "index": 24,
+   "name": "MAIN_LED6",
+   "controller": 0,
+   "pos": [
+    -35.2,
+    1.94,
+    1.83
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "tier": 3,
+   "blade": 2,
+   "azimuth": 225,
+   "match_err_mm": 1.14
+  },
+  {
+   "index": 25,
+   "name": "LEFT_LED2",
+   "controller": 2,
+   "pos": [
+    -1.94,
+    36.15,
+    1.86
+   ],
+   "normal": [
+    -1,
+    0,
+    0
+   ],
+   "tier": 3,
+   "blade": 3,
+   "azimuth": 225,
+   "match_err_mm": 1.14
+  },
+  {
+   "index": 26,
+   "name": "LEFT_LED3",
+   "controller": 2,
+   "pos": [
+    1.94,
+    36.15,
+    1.86
+   ],
+   "normal": [
+    1,
+    0,
+    0
+   ],
+   "tier": 3,
+   "blade": 3,
+   "azimuth": 315,
+   "match_err_mm": 1.14
+  },
+  {
+   "index": 27,
+   "name": "MAIN_LED8",
+   "controller": 0,
+   "pos": [
+    35.0,
+    1.94,
+    1.83
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "tier": 3,
+   "blade": 0,
+   "azimuth": 315,
+   "match_err_mm": 1.14
+  }
+ ]
+}

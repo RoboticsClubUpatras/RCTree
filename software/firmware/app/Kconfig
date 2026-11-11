@@ -1,0 +1,137 @@
+# SPDX-License-Identifier: Apache-2.0
+
+menu "RCTree application"
+
+config RCTREE_HEARTBEAT_PERIOD_MS
+	int "Status LED heartbeat period (ms)"
+	default 1000
+
+config RCTREE_HEARTBEAT_ON_MS
+	int "Status LED on-time per flash (ms)"
+	default 40
+
+config RCTREE_BOOT_IDENTIFY
+	bool "Run the LED identify sequence after boot"
+	default y
+	help
+	  Colours each board, the LED facing directions, the tiers, and then
+	  walks through all pixels in index order. Used to verify the
+	  generated LED map against the assembled tree.
+
+config RCTREE_I2C_SCAN
+	bool "Log an I2C scan of all three buses at boot"
+	default y
+
+config RCTREE_BOOT_JINGLE
+	bool "Play a short jingle on the buzzer at boot"
+	default y
+	help
+	  The opening of "Jingle Bells" (traditional), about 3 s.
+
+config RCTREE_IDENTIFY_MS
+	int "Duration of the identify sequence (ms)"
+	default 12000
+
+config RCTREE_USB_NET
+	bool "USB network link (CDC-NCM)"
+	default y
+	depends on USB_DEVICE_STACK_NEXT && NET_IPV4
+	help
+	  The tree appears as a USB Ethernet adapter with a DHCP server.
+
+if RCTREE_USB_NET
+
+config RCTREE_USB_VID
+	hex "USB vendor ID"
+	default 0x2fe3
+	help
+	  0x2fe3 is the Zephyr project's VID for development/testing only.
+	  Use your own VID/PID (e.g. from pid.codes) for anything distributed.
+
+config RCTREE_USB_PID
+	hex "USB product ID"
+	default 0x0100
+
+config RCTREE_NET_PER_TREE
+	bool "Per-tree subnet 10.77.N.0/24 from the chip UID"
+	default y
+	help
+	  Each tree takes 10.77.N.1 and leases 10.77.N.2 to the host, N = 1..254
+	  derived from the chip UID, so several trees can be connected to one
+	  computer. Disable to use the fixed addresses below.
+
+config RCTREE_NET_ADDR
+	string "Tree IPv4 address (RCTREE_NET_PER_TREE=n)"
+	default "192.168.7.1"
+
+config RCTREE_NET_MASK
+	string "Netmask"
+	default "255.255.255.0"
+
+config RCTREE_NET_DHCP_BASE
+	string "Address the DHCP server leases to the host"
+	default "192.168.7.2"
+
+config RCTREE_DDP_TIMEOUT_MS
+	int "Return to effects after this long without DDP frames (ms)"
+	default 2500
+
+endif
+
+config RCTREE_TOUCH
+	bool "Touch pads (MTCH102) with DAC sensitivity calibration"
+	default y
+	depends on DAC && INPUT
+	help
+	  TS1 cycles effects, TS2 toggles auto mode. The MTCH102 sensitivity
+	  (MTSA, driven by DAC1_OUT2) is calibrated at every boot.
+
+if RCTREE_TOUCH
+
+config RCTREE_TOUCH_SWAP_PADS
+	bool "Swap pads: TS2 cycles effects, TS1 toggles auto mode"
+
+config RCTREE_TOUCH_CAL_STEP
+	int "Fine calibration step in 12-bit DAC codes (64 = ~52 mV)"
+	default 64
+	range 8 512
+	help
+	  The sweep first uses 4x this step, then refines with this step
+	  around the first self-trigger. Also the runtime back-off step.
+
+config RCTREE_TOUCH_CAL_SETTLE_MS
+	int "Wait after a DAC change before observing (ms)"
+	default 80
+	help
+	  The MTCH102 samples MTSA every 32nd scan.
+
+config RCTREE_TOUCH_CAL_WINDOW_MS
+	int "Observation window per calibration step (ms)"
+	default 160
+
+config RCTREE_TOUCH_CAL_MARGIN_STEPS
+	int "Steps backed off from the self-trigger level"
+	default 3
+	help
+	  Larger = less sensitive but more immune to noise.
+
+config RCTREE_TOUCH_CAL_VERIFY_MS
+	int "The final level must stay quiet this long (ms)"
+	default 2000
+
+config RCTREE_TOUCH_STUCK_MS
+	int "A press longer than this is a false trigger (ms)"
+	default 7000
+	help
+	  The sensitivity is then lowered one step. Must be below the
+	  MTCH102's own 10 s activation timeout.
+
+config RCTREE_TOUCH_THREAD_PRIORITY
+	int "Touch thread priority"
+	default 9
+
+endif
+
+endmenu
+
+source "Kconfig.zephyr"

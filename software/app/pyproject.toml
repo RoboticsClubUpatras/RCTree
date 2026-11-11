@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rctree-app"
+version = "1.0.0"
+description = "Control app for the RCTree PCB Christmas tree: 3D digital twin, LED control, sensors, music sync, buzzer audio, office tools"
+requires-python = ">=3.10"
+dependencies = [
+    "nicegui>=4.0,<5",
+    "pywebview>=6.0",
+    "numpy>=1.26",
+    "sounddevice>=0.5",
+    "soundcard>=0.4.6; sys_platform != 'darwin'",
+    "pyobjc-framework-CoreAudio>=11; sys_platform == 'darwin'",   # system audio tap
+    "psutil>=6.0",
+    "yt-dlp>=2025.1.1",
+    "imageio-ffmpeg>=0.6",
+    "pyusb>=1.3",
+    "libusb-package>=1.0.26",
+    "pystray>=0.19",                                              # menu bar / tray icon
+    "pillow>=10",
+]
+
+[project.optional-dependencies]
+# only for rebuilding the 3D model from the STEP assembly (tools/build_twin.py)
+twin = ["cascadio>=0.0.17", "trimesh>=4.0", "scipy>=1.11"]
+# only for building the installable app (tools/build_app.py)
+build = ["pyinstaller>=6.10"]
+
+[project.scripts]
+rctree-app = "rctree_app.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["rctree_app*"]
+
+[tool.setuptools.package-data]
+rctree_app = ["*.js", "assets/*", "vendor/iro/*"]
+"rctree_app.scene3d" = ["*.js"]

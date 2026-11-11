@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig LED_CTRL
+	bool "Generic RGB pixel control (led_ctrl)"
+	help
+	  RGB framebuffer mapped onto multi-channel LED drivers, with gamma,
+	  global brightness, colour correction and a total current limit.
+
+if LED_CTRL
+
+config LED_CTRL_MAX_PIXELS
+	int "Maximum number of pixels"
+	default 32
+
+config LED_CTRL_MAX_OUTPUTS
+	int "Maximum number of LED driver devices"
+	default 4
+	range 1 8
+
+config LED_CTRL_MAX_CHANNELS
+	int "Maximum channels per LED driver device"
+	default 36
+
+config LED_CTRL_GAMMA_X10
+	int "Gamma x 10 (22 = 2.2)"
+	default 22
+	range 10 30
+
+config LED_CTRL_DEFAULT_BRIGHTNESS
+	int "Default global brightness (0-255)"
+	default 255
+	range 0 255
+
+config LED_CTRL_POWER_LIMIT_MA
+	int "Total LED current limit in mA (0 = unlimited)"
+	default 500
+	help
+	  Frames whose estimated LED current exceeds this are scaled down
+	  uniformly. Estimate = sum(PWM duty * channel full-scale current).
+
+module = LED_CTRL
+module-str = led_ctrl
+source "subsys/logging/Kconfig.template.log_config"
+
+endif

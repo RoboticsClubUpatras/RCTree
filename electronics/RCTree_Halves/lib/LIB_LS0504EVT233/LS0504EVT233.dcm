@@ -1,0 +1,9 @@
+EESchema-DOCLIB  Version 2.0
+#
+$CMP LS0504EVT233
+D Power Switch ICs - Power Distribution 5V/4A/30Vmax efuse with OCP & OVP
+K
+F https://www.mouser.in/datasheet/2/240/Littelfuse-3045601.pdf
+$ENDCMP
+#
+#End Doc Library

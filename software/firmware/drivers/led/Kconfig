@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+
+config IS31FL3246
+	bool "Lumissil IS31FL3246 36-channel LED driver"
+	default y
+	depends on LED
+	depends on DT_HAS_ISSI_IS31FL3246_ENABLED
+	select I2C
+	help
+	  Driver for the Lumissil (ISSI) IS31FL3246 36-channel constant current
+	  LED driver with 10-bit PWM, I2C interface.
+
+config IS31FL3246_RETRY_MS
+	int "Retry interval for absent IS31FL3246 chips (ms)"
+	default 1000
+	depends on IS31FL3246
+	help
+	  A chip that did not answer (e.g. unplugged half board) is probed
+	  again at most this often. Writes in between fail immediately.

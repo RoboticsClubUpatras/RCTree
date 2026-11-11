@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+# RCTree Zephyr module
+
+menu "RCTree drivers"
+rsource "drivers/Kconfig"
+endmenu
+
+menu "RCTree libraries"
+rsource "lib/Kconfig"
+endmenu
