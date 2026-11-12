@@ -1,8 +1,9 @@
 # Builds the RCTree mobile app (software/mobile, Flutter) for Android and iOS.
 # Artifacts:
 #   RCTree-android.apk      installable on any Android 7+ phone (signed with the debug key)
-#   RCTree-ios-unsigned.zip Runner.app, unsigned: sign it with your Apple ID in Xcode
-#                           (or sideload) to put it on an iPhone / iPad
+#   RCTree-ios-unsigned.ipa unsigned iOS app: Sideloadly (or AltStore) signs it with
+#                           your Apple ID and installs it, no Xcode needed
+#   RCTree-ios-unsigned.zip the same Runner.app, for signing in Xcode
 name: Mobile builds
 
 on:
@@ -64,8 +65,15 @@ jobs:
           channel: stable
           cache: true
       - run: flutter build ios --release --no-codesign
-      - run: cd build/ios/iphoneos && zip -qry ../../../RCTree-ios-unsigned.zip Runner.app
+      - name: Package (.ipa for sideloading, .zip for Xcode)
+        run: |
+          cd build/ios/iphoneos
+          zip -qry ../../../RCTree-ios-unsigned.zip Runner.app
+          mkdir -p Payload && cp -R Runner.app Payload/
+          zip -qry ../../../RCTree-ios-unsigned.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
           name: RCTree-ios-unsigned
-          path: software/mobile/RCTree-ios-unsigned.zip
+          path: |
+            software/mobile/RCTree-ios-unsigned.ipa
+            software/mobile/RCTree-ios-unsigned.zip
