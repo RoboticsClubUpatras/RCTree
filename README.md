@@ -135,6 +135,7 @@ another computer or with an ST-LINK.
 - [Firmware](#firmware)
 - [USB network interface](#usb-network-interface)
 - [Control app](#control-app)
+- [Mobile app](#mobile-app)
 - [Repository layout](#repository-layout)
 - [Documentation](#documentation)
 - [Status and credits](#status-and-credits)
@@ -350,7 +351,7 @@ tree's VEML7700 measures, or can be set by hand.
 | **Music** | LEDs follow whatever the computer plays, from the audio alone: 4 bands, beat detection, 5 geometry-aware effects. System audio is captured without extra drivers, and the sound keeps playing on the speakers |
 | **Buzzer** | Play any file, YouTube or web link, microphone or system audio on the buzzer, band-limited and compressed for a small transducer (*Loudness*: Normal / Loud / Max); tones and melodies |
 | **Office** | Microsoft Teams presence light from Teams' local log (no account or API needed) with a flash on new notifications, busy light, Pomodoro, countdown, CPU load meter |
-| **Settings** | Automatic tree discovery and network diagnostics with one-click fixes, white balance, firmware update over USB, favourite colours, the scene (studio light, LED glow, start view, turntable), open on plug-in, start at login |
+| **Settings** | Automatic tree discovery and network diagnostics with one-click fixes, white balance, firmware update over USB, favourite colours, the scene (studio light, LED glow, start view, turntable), open on plug-in, start at login, **Phones**: pair phones for remote control |
 
 **Also:**
 
@@ -397,6 +398,42 @@ complete standalone application with its own server and UI, so it is not
 embedded, but it can drive the tree directly as a DDP device with 28 pixels.
 
 More in the [app README](software/app/README.md).
+
+---
+
+## Mobile app
+
+The same control from a phone: **Android and iOS**, one Flutter app in
+[`software/mobile`](software/mobile). Plug the tree into the phone with a
+USB-C cable, or control a tree that is plugged into a computer running the
+desktop app, over Wi-Fi.
+
+<p align="center">
+  <img src="docs/images/mobile/1_lights.png" width="19%" alt="Lights: effects">
+  <img src="docs/images/mobile/3_colour_picker.png" width="19%" alt="Colour wheel">
+  <img src="docs/images/mobile/5_music.png" width="19%" alt="Music sync">
+  <img src="docs/images/mobile/6_sound.png" width="19%" alt="Buzzer piano">
+  <img src="docs/images/mobile/7_tree.png" width="19%" alt="Live sensors and power">
+  <br><em>Effects · colour wheel (whole tree or paint single LEDs) · music sync · buzzer · live sensors and the phone power limit</em>
+</p>
+
+| | |
+|---|---|
+| **USB-C, Android** | The app speaks the tree's USB network protocol itself (user-space CDC-NCM over USB host): no root, no driver, opens when the tree is plugged in. Firmware updates over the same cable |
+| **USB-C, iPhone / iPad** | iOS 17+ uses the tree as a USB Ethernet adapter; the app talks to it over that link |
+| **Wi-Fi** | The desktop app advertises itself with Bonjour; pair once with a 6-digit code from *Settings › Phones*. Everything the dashboard does, including Teams status and the computer's system-audio music sync |
+| **Nothing connected** | The tree's effects run on the phone (preview) |
+| **Power** | While the phone powers the tree, the LED current is capped (400 mA, adjustable) and lowered automatically after a brownout |
+
+Builds: `RCTree-android.apk` and an unsigned iOS app from GitHub Actions
+(sign it with your Apple ID in Xcode). More in the
+[mobile README](software/mobile/README.md).
+
+<p align="center">
+  <img src="docs/images/mobile/8_connect.png" width="24%" alt="Connect: USB-C or a computer">
+  <img src="docs/images/mobile/9_remote.png" width="24%" alt="Remote control through the desktop app">
+  <br><em>Connect: USB-C or a computer on the network · a tree controlled through the desktop app (Teams status)</em>
+</p>
 
 ---
 
@@ -450,6 +487,7 @@ right half lie component side up, the left half component side down.
 ```
 dashboard.command / .bat     start the control dashboard (one command)
 .github/workflows/app.yml    builds the installable app for macOS, Windows, Linux
+.github/workflows/mobile.yml builds the mobile app for Android (APK) and iOS
 electronics/
   RCTree/                    main board (KiCad), mechanical STEP assembly
   RCTree_Halves/             half board (KiCad)
@@ -459,8 +497,10 @@ software/
     geometry/                generated LED map (JSON, CSV, SVG)
     scripts/                 host CLI, geometry generator, logs, USB recovery
   app/                       desktop control app (Python, NiceGUI)
+    rctree_app/remote.py     phone remote control: Bonjour, pairing, LAN API
     tools/build_twin.py      STEP assembly → 3D model for the twin
     tools/build_app.py       installable app (PyInstaller)
+  mobile/                    mobile app for Android and iOS (Flutter)
   mcu/                       STM32CubeMX pin plan (mcu.ioc)
 mechanical/case/printed_v1/  3D-printable carrying case: tray + lid (3MF) and generators
 docs/videos/                 demo videos (MP4) and their looping previews
@@ -478,6 +518,7 @@ docs/
 | [`software/firmware/README.md`](software/firmware/README.md) | Hardware pin map, firmware architecture, build, flash, logs, LED geometry, effects, flash budget, recovery |
 | [`software/firmware/PROTOCOL.md`](software/firmware/PROTOCOL.md) | Every control command, telemetry fields, DDP, audio, firmware update |
 | [`software/app/README.md`](software/app/README.md) | Running the app, features, system audio, Teams, rebuilding the 3D model |
+| [`software/mobile/README.md`](software/mobile/README.md) | The mobile app: USB-C on Android and iOS, remote control through the desktop app, building |
 | [`docs/development-notes.md`](docs/development-notes.md) | The full development log: bring-up findings, design decisions, what was tried and why, known issues |
 
 ---

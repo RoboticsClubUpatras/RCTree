@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import re
 import tempfile
 import time
 from collections import deque
@@ -19,6 +20,7 @@ from fastapi import HTTPException, Request
 from nicegui import app, ui
 
 from . import desktop, dfu, network
+from .remote import Remote
 from .autobright import AutoBrightness
 from .buzzer_audio import BuzzerPlayer
 from .client import TreeClient, TreeError, hexcolor, parse_hex
@@ -191,6 +193,8 @@ async def _startup() -> None:
     asyncio.create_task(discovery_loop())
     asyncio.create_task(pixel_mirror())
     asyncio.create_task(office_loop())
+    if remote.cfg["enabled"]:
+        remote.start()
 
 
 @app.on_shutdown
@@ -198,6 +202,7 @@ async def _shutdown() -> None:
     if run_cfg.get("children") is not None:
         run_cfg["children"].stop()
     desktop.clear_runtime()
+    remote.stop()
     music.stop()
     await buzzer.stop()
     await renderer.stop()
@@ -485,6 +490,117 @@ async def stop_music() -> None:
 
 def scene_by_id(sid: str) -> Optional[dict]:
     return next((s for s in settings["scenes"] if s["id"] == sid), None)
+
+
+# ---- phone remote control (remote.py) -------------------------------------------------------
+
+def remote_state() -> dict:
+    live = client.telemetry.get("leds", {}) if client.connected else {}
+    mode = renderer.name if renderer.active else "colours" if state["manual"] is not None else "effect"
+    return {
+        "connected": client.connected,
+        "tree_name": client.info.get("name") if client.connected else None,
+        "info": {k: client.info.get(k) for k in ("tree_id", "name", "fw", "leds")}
+        if client.connected else {},
+        "telemetry": client.telemetry if client.connected else {},
+        "pixels": "".join(hexcolor(c)[1:] for c in state["pixels"]),
+        "effects": state["effects"] or Preview.EFFECTS,
+        "effect": live.get("effect", preview.effect),
+        "auto": live.get("auto", preview.auto),
+        "speed": state["speed"],
+        "brightness": live.get("brightness", preview.brightness),
+        "volume": settings["buzzer"]["volume"],
+        "mode": mode,
+        "scenes": [{"id": s["id"], "name": s["name"], "fav": bool(s.get("fav")),
+                    "kind": s.get("kind"), "effect": s.get("effect")} for s in settings["scenes"]],
+        "teams": state["teams_on"],
+        "presence": teams.presence,
+        "music": renderer.name == "music sync" and music.running,
+        "music_effect": settings["music"]["effect"],
+        "music_effects": MUSIC_EFFECTS,
+        "melodies": list(MELODIES),
+    }
+
+
+def _clamp(v, lo: int, hi: int) -> int:
+    return max(lo, min(hi, int(v)))
+
+
+def _hex6(v) -> str:
+    h = str(v).lstrip("#")
+    if not re.fullmatch(r"[0-9a-fA-F]{6}", h):
+        raise ValueError("colour must be rrggbb")
+    return h.lower()
+
+
+async def remote_action(a: dict) -> dict:
+    """One action from a paired phone; the same functions as the dashboard."""
+    k, err = a.get("action"), None
+    if k == "effect":
+        await run_effect(str(a["name"]))
+    elif k in ("next", "prev"):
+        state["manual"] = None
+        await renderer.stop()
+        await client.try_cmd(k)
+    elif k == "auto":
+        await set_auto(bool(a["on"]))
+    elif k == "speed":
+        await set_speed(_clamp(a["percent"], 1, 1000))
+    elif k == "brightness":
+        await set_brightness(_clamp(a["value"], 0, 255))
+    elif k == "fill":
+        await fill_all("#" + _hex6(a["rgb"]))
+    elif k == "leds":                       # whole frame "rrggbb" * N
+        h = str(a["rgb"])
+        frame = await take_over_manual()
+        for i in range(min(N, len(h) // 6)):
+            frame[i] = parse_hex(_hex6(h[6 * i:6 * i + 6]))
+        await push_manual()
+    elif k == "resume":
+        await music_stop_all()
+        await set_teams(False)
+        await back_to_effects()
+    elif k == "scene":
+        sc = scene_by_id(str(a["id"]))
+        if sc is None:
+            raise KeyError("scene")
+        await apply_scene(sc)
+    elif k == "save_scene":
+        settings["scenes"] = settings["scenes"] + [current_scene(str(a.get("name", "Scene"))[:40])]
+    elif k == "teams":
+        await set_teams(bool(a["on"]))
+    elif k == "music":
+        if a.get("effect") in MUSIC_EFFECTS:
+            settings["music"] = dict(settings["music"], effect=a["effect"])
+            music.effect = a["effect"]
+        if a.get("on", True):
+            if not (renderer.name == "music sync" and music.running):
+                err = await start_music()
+        else:
+            await stop_music()
+    elif k == "notes":
+        seq = MELODIES.get(str(a.get("melody"))) or str(a.get("seq", ""))[:900]
+        await client.try_cmd("notes", seq=seq)
+    elif k == "tone":
+        await client.try_cmd("tone", freq=_clamp(a.get("freq", 0), 0, 20000),
+                             ms=_clamp(a.get("ms", 300), 0, 10000))
+    elif k == "volume":
+        v = _clamp(a["value"], 0, 100)
+        settings["buzzer"] = dict(settings["buzzer"], volume=v)
+        await client.try_cmd("volume", value=v)
+    elif k == "stop_sound":
+        await buzzer.stop()
+        await client.try_cmd("stop_sound")
+    elif k == "identify":
+        await client.try_cmd("identify")
+    elif k == "power_limit":
+        await client.try_cmd("power_limit", ma=_clamp(a["ma"], 50, 1500))
+    else:
+        raise KeyError(k)
+    return {"ok": err is None, "error": err, "state": remote_state()}
+
+
+remote = Remote(settings, remote_state, remote_action)
 
 
 # ---- UI ------------------------------------------------------------------------------
@@ -1344,6 +1460,48 @@ def favorites_card() -> None:
                  ).classes("muted text-xs")
 
 
+def phones_card() -> None:
+    with card("Phones"):
+        ui.label("Control this tree from the RCTree app on a phone on the same network. "
+                 "The phone finds this computer by itself (Bonjour); pair it once with a code."
+                 ).classes("muted text-sm")
+        sw = ui.switch("Allow paired phones to control the tree", value=remote.cfg["enabled"],
+                       on_change=lambda e: remote.set_enabled(e.value))
+        code = ui.label().classes("text-4xl font-mono").style("letter-spacing: .25em")
+        hint = ui.label().classes("muted text-xs")
+
+        def pair() -> None:
+            if not remote.running:
+                sw.value = True                     # starts the server (on_change)
+            remote.new_code()
+            refresh()
+
+        ui.button("Pair a phone", icon="smartphone", on_click=pair).props("outline")
+        devs = ui.column().classes("gap-1 w-full")
+        devs.sig = None
+
+        def refresh() -> None:
+            left = remote.code_left()
+            code.text = f"{remote.code[:3]} {remote.code[3:]}" if left and remote.code else ""
+            hint.text = (f"Enter this code in the phone app ({left // 60}:{left % 60:02d} left)"
+                         if code.text else
+                         f"Listening on port {remote.port}" if remote.running else "")
+            sig = [d["id"] for d in remote.devices()]
+            if sig == devs.sig:
+                return
+            devs.sig = sig
+            devs.clear()
+            with devs:
+                for d in remote.devices():
+                    with ui.row().classes("items-center gap-2 no-wrap w-full"):
+                        ui.icon("smartphone", color="grey")
+                        ui.label(d["name"]).classes("text-sm grow")
+                        ui.button("Remove", on_click=lambda i=d["id"]: remote.revoke(i)
+                                  ).props("flat dense size=sm color=red")
+
+        ui.timer(1.0, refresh)
+
+
 def app_card() -> None:
     with card("App"):
         ui.label("Closing the window keeps RCTree running in the menu bar / system tray, "
@@ -1481,6 +1639,7 @@ def settings_tab(twin: Twin) -> None:
                               on_click=lambda: client.try_cmd("reboot")).props("outline")
                     ui.button("Identify LEDs", icon="travel_explore",
                               on_click=lambda: client.try_cmd("identify")).props("outline")
+            phones_card()
             scene_card(twin)
             favorites_card()
             app_card()

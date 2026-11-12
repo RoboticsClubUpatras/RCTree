@@ -155,6 +155,18 @@ classic Teams as fallback): no Microsoft account, API key or admin consent.
   account instead (each account's current status is shown next to it).
 - Colours per presence are editable in the Office tab.
 
+## Phones (remote control)
+
+The [mobile app](../mobile/README.md) can control a tree plugged into this
+computer. In *Settings › Phones* press **Pair a phone**: this turns on a small
+API on the local network (port 5590, advertised with Bonjour as
+`_rctree._tcp`) and shows a 6-digit code for 5 minutes. Enter it in the
+phone's *Connect* sheet. Each phone gets its own token (only a hash is kept
+in `~/.rctree/settings.json`) and can be removed here. The switch above the
+button turns the whole feature off. The first time, Windows or macOS may ask
+whether RCTree may accept incoming network connections: allow it on private
+networks.
+
 ## Firmware update
 
 *Settings → Firmware*: the tree reboots into the STM32's ROM USB DFU
@@ -195,6 +207,7 @@ rctree_app/
   preview.py       offline preview: the firmware effects in Python
   cli.py           command line, run modes
   desktop.py       window/tray processes, local API, start at login
+  remote.py        phone remote control: Bonjour, pairing, LAN API
   window.py        dashboard window (pywebview)   tray.py  tray icon (pystray)
   icon.py          app / tray icon (drawn with Pillow)
 tools/build_app.py packaged app (PyInstaller): .app / .exe / Linux folder

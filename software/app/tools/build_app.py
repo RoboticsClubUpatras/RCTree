@@ -77,7 +77,7 @@ def pyinstaller(icon: Path) -> None:
     for src, dst in data:
         args += ["--add-data", f"{src}{sep}{dst}"]
     for mod in ("nicegui", "webview", "sounddevice", "_sounddevice_data", "libusb_package",
-                "imageio_ffmpeg", "pystray", "soundcard"):
+                "imageio_ffmpeg", "pystray", "soundcard", "zeroconf"):
         if have(mod):
             args += ["--collect-all", mod]
     for mod in ("rctree_app", "uvicorn", "yt_dlp", "engineio", "socketio"):
@@ -107,6 +107,10 @@ def macos_finish() -> None:
             "RCTree listens to what this Mac plays to sync the tree's lights to the music.",
         "NSMicrophoneUsageDescription":
             "RCTree can play the microphone on the tree's buzzer.",
+        # phones on the same network control the tree through this app (remote.py)
+        "NSLocalNetworkUsageDescription":
+            "RCTree lets paired phones on your network control the tree.",
+        "NSBonjourServices": ["_rctree._tcp"],
     })
     plist_path.write_bytes(plistlib.dumps(info))
     subprocess.run(["codesign", "--force", "--deep", "--sign", "-", str(app)], check=True)

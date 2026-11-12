@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RCTree (firmware Kconfig RCTREE_USB_VID/PID) and the STM32 ROM DFU bootloader -->
+<resources>
+    <usb-device vendor-id="12259" product-id="256" />
+    <usb-device vendor-id="1155" product-id="57105" />
+</resources>

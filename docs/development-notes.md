@@ -19,7 +19,8 @@ and the reasoning.
 - [9. Completing the app](#9-completing-the-app)
 - [10. Boot jingle and the intermittent USB link](#10-boot-jingle-and-the-intermittent-usb-link)
 - [11. Teams presence that actually follows Teams](#11-teams-presence-that-actually-follows-teams)
-- [12. Known issues and next steps](#12-known-issues-and-next-steps)
+- [12. Mobile app and phone remote control](#12-mobile-app-and-phone-remote-control)
+- [13. Known issues and next steps](#13-known-issues-and-next-steps)
 
 ---
 
@@ -304,7 +305,61 @@ last known state, follows every new file from its start, ignores
 chosen account). Teams' local meeting API (port 8124) was considered for
 in-meeting/mute state but needs enabling and pairing in Teams.
 
-## 12. Known issues and next steps
+## 12. Mobile app and phone remote control
+
+One Flutter app for Android and iOS (`software/mobile`), with the same
+controls as the dashboard, and remote control of a tree plugged into a
+computer.
+
+**USB-C on Android.** Android does not let an app use a USB network adapter:
+even when the kernel has `cdc_ncm` and brings an interface up, apps cannot
+route to it without system privileges. So the app claims the tree's NCM
+interfaces itself (USB host API, `claimInterface(force)`), selects the data
+interface's alternate setting 1 and speaks NCM in user space: NTB16 framing,
+Ethernet, ARP replies for 10.77.N.2, IPv4/UDP. This is the same framing as
+the raw-NCM recovery script (`ncm_inject_dfu.py`) that already worked on the
+tree; the Dart encoder produces byte-identical frames (unit test), and the
+descriptor parser is tested on the real tree's descriptors. The tree's id,
+and so its subnet, comes from the NCM iMACAddress string. The Kotlin side
+(`UsbBridge.kt`) only does permission, claiming, bulk and control transfers;
+the protocol is in Dart. The same bridge drives the ROM bootloader, so
+firmware updates (DfuSe, a port of `dfu.py`) work from Android too.
+
+**USB-C on iOS.** No USB host API for apps, but iOS 17+ supports USB
+Ethernet adapters, CDC-NCM included, so the tree's link and DHCP lease come up
+as on a computer and the app uses ordinary UDP sockets. The direct link code
+was tested against the tree from the Mac (`tool/live_test.dart`), which uses
+the same path.
+
+**Power.** A phone's USB-C port gives far less than a computer's. The app
+caps the LED current at 400 mA on connect (the tree's own power limiter,
+`power_limit`) and lowers it by 100 mA whenever the tree reports a brownout
+reset. Checked on the tree: rainbow at full brightness asked for 643 mA and
+was held at 399 mA.
+
+**Remote control.** The desktop app gained `remote.py`: an HTTP API on the
+LAN (port 5590), in its own thread with its own uvicorn server so the
+dashboard stays on 127.0.0.1, advertised with Bonjour (python-zeroconf, only
+LAN addresses, never the tree links). A phone pairs once with a 6-digit code
+(5 minutes, 10 attempts) and gets a token; only its hash is stored, and
+phones can be removed in *Settings › Phones*. Actions go to the same
+functions the dashboard uses, so the dashboard, tray and phone stay in step.
+Off until the user pairs a phone (opening a LAN port triggers firewall
+prompts on Windows and macOS).
+
+**Tested.** Android emulator (Android 15) paired with the desktop app and
+controlled the real tree (effects, fill colour, piano tone, live pixels and
+telemetry); the direct link logic, power cap, music sync (DDP stream) and
+automatic reconnection were tested in the emulator against the real tree
+through the developer address option. Not yet tested: the Android USB
+path on a real phone, and the iOS app on a device (no Xcode here; CI builds
+it unsigned).
+
+## 13. Known issues and next steps
+
+- **Mobile**: try the Android USB-C path and the iOS build on real phones;
+  measure how much current common phones supply before raising the 400 mA
+  default.
 
 - **Touch**: IC4 on the first board needs checking/reflow.
 - **USB link-up on macOS** is intermittent (section 10); the app recovers

@@ -21,6 +21,7 @@ dependencies = [
     "libusb-package>=1.0.26",
     "pystray>=0.19",                                              # menu bar / tray icon
     "pillow>=10",
+    "zeroconf>=0.136",                                            # Bonjour for the phone app
 ]
 
 [project.optional-dependencies]
