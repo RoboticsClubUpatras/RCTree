@@ -425,8 +425,10 @@ desktop app, over Wi-Fi.
 | **Nothing connected** | The tree's effects run on the phone (preview) |
 | **Power** | While the phone powers the tree, the LED current is capped (400 mA, adjustable) and lowered automatically after a brownout |
 
-Builds: `RCTree-android.apk` and an unsigned iOS app from GitHub Actions
-(sign it with your Apple ID in Xcode). More in the
+Builds: `RCTree-android.apk` and `RCTree-ios-unsigned.ipa` from the
+[releases](https://github.com/RoboticsClubUpatras/RCTree/releases). The iOS
+app installs without Xcode with Sideloadly and an Apple ID (steps in the
+[mobile README](software/mobile/README.md#installing-on-an-iphone-without-xcode)). More in the
 [mobile README](software/mobile/README.md).
 
 <p align="center">

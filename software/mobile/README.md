@@ -91,7 +91,25 @@ flutter test                # protocol, NCM framing and audio analysis tests
 ```
 
 GitHub Actions (`.github/workflows/mobile.yml`) builds `RCTree-android.apk`
-and an unsigned iOS app on every change.
+and an unsigned iOS app (`RCTree-ios-unsigned.ipa`) on every change; both are
+attached to the [releases](https://github.com/RoboticsClubUpatras/RCTree/releases).
+
+## Installing on an iPhone without Xcode
+
+The `.ipa` is unsigned; iOS installs it once it is signed with an Apple ID.
+[Sideloadly](https://sideloadly.io) (macOS or Windows, ~100 MB) does both:
+
+1. Connect the iPhone with a cable, unlock it and tap *Trust This Computer*.
+2. In Sideloadly, drop in `RCTree-ios-unsigned.ipa`, enter your Apple ID,
+   press *Start*.
+3. On the iPhone: *Settings › General › VPN & Device Management* › your Apple
+   ID › *Trust*, and *Settings › Privacy & Security › Developer Mode* › on
+   (restart).
+4. Open RCTree and allow *Local Network*.
+
+With a free Apple ID the app has to be re-signed every 7 days (run Sideloadly
+again, settings are kept). A paid Apple Developer account removes that and
+allows TestFlight.
 
 The firmware offered for updates is `assets/firmware/rctree-firmware.bin`
 (replace it with a newer `zephyr.bin`; the app reads the version from it).
