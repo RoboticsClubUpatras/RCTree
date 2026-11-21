@@ -481,6 +481,17 @@ right half lie component side up, the left half component side down.
 - Files and generators: [`mechanical/case/printed_v1/`](mechanical/case/printed_v1)
   (`build_case_v1.py` rebuilds the tray, `lid_for_printed_tray.py` the lid
   with its collision test; needs KiCad for the board models).
+- **Labels**: square 100 × 100 mm stickers for the lid (the tree, Christmas
+  greetings, QR codes to this repository and the club) and the tray (how to
+  use it), in [`mechanical/case/label/`](mechanical/case/label). Print
+  `rctree_labels_A4.pdf` at 100 % on white sticker paper and cut on the
+  marks; `make_label.py` regenerates them (`--size` for another size) and
+  checks that every QR code reads back.
+
+<p align="center">
+  <img src="mechanical/case/label/rctree_label_front.png" width="40%" alt="Front label">
+  <img src="mechanical/case/label/rctree_label_back.png" width="40%" alt="Back label">
+</p>
 
 ---
 
@@ -505,6 +516,7 @@ software/
   mobile/                    mobile app for Android and iOS (Flutter)
   mcu/                       STM32CubeMX pin plan (mcu.ioc)
 mechanical/case/printed_v1/  3D-printable carrying case: tray + lid (3MF) and generators
+mechanical/case/label/       case stickers (front + back), print-ready PDF/PNG and generator
 docs/videos/                 demo videos (MP4) and their looping previews
 docs/
   images/                    renders and screenshots used here
