@@ -93,8 +93,8 @@ class TreeController extends ChangeNotifier {
   // ---- tree state
   Map<String, dynamic> info = {}, telemetry = {};
   List<String> effects = List.of(Preview.effects);
-  String effect = 'rainbow';
-  bool auto = true;
+  String effect = 'candy';
+  bool auto = false;
   int speed = 100, brightness = 255, volume = 50;
   String mode = 'effect'; // effect | colours | music | teams
   late List<Rgb> pixels = List.filled(g.n, black);

@@ -52,6 +52,10 @@ int main(void)
 		return ret;
 	}
 
+	/* a slow candy cane; other effects come from the app (or touch pads) */
+	if (led_fx_select_name(CONFIG_RCTREE_DEFAULT_EFFECT) < 0) {
+		LOG_WRN("default effect '%s' not found", CONFIG_RCTREE_DEFAULT_EFFECT);
+	}
 	if (IS_ENABLED(CONFIG_RCTREE_BOOT_IDENTIFY)) {
 		led_fx_play_once("identify", CONFIG_RCTREE_IDENTIFY_MS);
 	}

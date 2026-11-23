@@ -1,12 +1,13 @@
 /*
- * Candy cane: red / white stripes spiralling around and up the tree.
+ * Candy cane: red / white stripes spiralling slowly around and up the tree
+ * (the effect the tree shows after power-up).
  *
  * SPDX-License-Identifier: Apache-2.0
  */
 
 #include "fx_common.h"
 
-#define TURN_MS 2400U
+#define TURN_MS 6000U /* one turn of the stripes */
 
 static void render(struct led_fx_ctx *ctx)
 {

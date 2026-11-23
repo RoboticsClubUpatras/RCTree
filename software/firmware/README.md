@@ -219,12 +219,16 @@ scripts/rtt.sh
   `CONFIG_SENSOR` when fitted; `sensors.c` then reads them.
 - At boot the buzzer plays the opening of "Jingle Bells" (~3 s,
   `CONFIG_RCTREE_BOOT_JINGLE`, on by default).
-- At boot the `identify` sequence runs (~12 s): boards (main red, right half
-  green, left half blue), facing direction (+Y cyan, +X yellow), tiers (top
-  white, then red, green, blue), then a walk through the pixel indices.
-- Then the playlist cycles every 15 s: cascade, rainbow, spin, twinkle,
-  candy, breathe, walk (one LED at a time in white, index order; the speed
-  setting sets the pace, 100 % = 8 LEDs/s).
+- After power-up the tree shows a slow candy cane (one turn every 6 s,
+  `CONFIG_RCTREE_DEFAULT_EFFECT`) with auto mode off. The other effects are
+  chosen from the app (or the touch pads, once fitted): cascade, rainbow,
+  spin, twinkle, candy, breathe, walk (one LED at a time in white, index
+  order; the speed setting sets the pace, 100 % = 8 LEDs/s). Auto mode
+  (from the app) cycles through them every 15 s.
+- The `identify` sequence (~12 s) runs from the app's *Identify LEDs*, or at
+  every boot with `CONFIG_RCTREE_BOOT_IDENTIFY=y`: boards (main red, right
+  half green, left half blue), facing direction (+Y cyan, +X yellow), tiers
+  (top white, then red, green, blue), then a walk through the pixel indices.
 - Buzzer audio (UDP 5578) sets the 64 kHz PWM duty directly over the full
   0-100 % range; 50 ms of silence fades the output fully off (no hum).
 
