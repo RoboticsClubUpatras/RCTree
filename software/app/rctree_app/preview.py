@@ -67,8 +67,8 @@ class Preview:
     EFFECTS = ["cascade", "rainbow", "spin", "twinkle", "candy", "breathe", "walk"]
 
     def __init__(self) -> None:
-        self.effect = "rainbow"
-        self.auto = True
+        self.effect = "candy"       # the tree's power-up state
+        self.auto = False
         self.speed = 100           # % like the tree
         self.brightness = 255
         self._t_ms = 0.0
@@ -143,7 +143,7 @@ class Preview:
         return out
 
     def _fx_candy(self, t, dt):
-        rot = (t % 2400) * 256 // 2400
+        rot = (t % 6000) * 256 // 6000
         out = []
         for i in range(N):
             m = sin8(AZ8[i] + H8[i] - rot)

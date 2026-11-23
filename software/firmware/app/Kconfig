@@ -10,13 +10,20 @@ config RCTREE_HEARTBEAT_ON_MS
 	int "Status LED on-time per flash (ms)"
 	default 40
 
+config RCTREE_DEFAULT_EFFECT
+	string "Effect shown after power-up"
+	default "candy"
+	help
+	  The tree shows this effect on its own, with auto mode off. The other
+	  effects are chosen from the app (or the touch pads, once fitted).
+
 config RCTREE_BOOT_IDENTIFY
 	bool "Run the LED identify sequence after boot"
-	default y
 	help
 	  Colours each board, the LED facing directions, the tiers, and then
 	  walks through all pixels in index order. Used to verify the
-	  generated LED map against the assembled tree.
+	  generated LED map against the assembled tree (the app's
+	  "Identify LEDs" runs it on demand).
 
 config RCTREE_I2C_SCAN
 	bool "Log an I2C scan of all three buses at boot"

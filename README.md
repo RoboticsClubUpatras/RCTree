@@ -244,8 +244,9 @@ touch the LED code:
 
 - **Effects:** cascade, rainbow, spin (lighthouse), twinkle, candy cane,
   breathe and walk (one LED at a time in white). Each effect is one file
-  that registers itself and uses the 3D LED geometry. Auto mode cycles
-  through them every 15 s.
+  that registers itself and uses the 3D LED geometry. After power-up the
+  tree shows a **slow candy cane**; the other effects (and auto mode, which
+  cycles through them every 15 s) are chosen from the app.
 - **Boot jingle**: the opening of "Jingle Bells" on the buzzer at every
   power-up (can be turned off in Kconfig).
 - **Status LED** blinks once a second from a kernel timer, whatever else is
@@ -253,8 +254,9 @@ touch the LED code:
 - **Non-blocking hardware:** a half that is unplugged or a driver that does
   not answer is re-probed every second and picked up when it appears. DNP
   sensors are reported as "not fitted".
-- **Identify sequence** at boot: boards, facing directions, tiers, then a
-  walk through every pixel index, to check the geometry on the real tree.
+- **Identify sequence** on demand from the app (or at boot, in Kconfig):
+  boards, facing directions, tiers, then a walk through every pixel index,
+  to check the geometry on the real tree.
 - **Sensors:** VEML7700 light, MCU temperature, supply voltage, LED current
   estimate.
 - **Buzzer:** tones, melodies and 8 kHz PCM audio over the network. When audio

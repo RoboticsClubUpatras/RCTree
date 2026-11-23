@@ -54,8 +54,8 @@ class Preview {
 
   final Geometry g;
   final _rnd = math.Random();
-  String effect = 'rainbow';
-  bool auto = true;
+  String effect = 'candy'; // the tree's power-up state
+  bool auto = false;
   int speed = 100;
   int brightness = 255;
   double _tMs = 0;
@@ -154,7 +154,7 @@ class Preview {
   }
 
   List<Rgb> _candy(int t) {
-    final rot = (t % 2400) * 256 ~/ 2400;
+    final rot = (t % 6000) * 256 ~/ 6000;
     return [
       for (var i = 0; i < g.n; i++)
         () {
