@@ -4,14 +4,22 @@
 #   RCTree-ios-unsigned.ipa unsigned iOS app: Sideloadly (or AltStore) signs it with
 #                           your Apple ID and installs it, no Xcode needed
 #   RCTree-ios-unsigned.zip the same Runner.app, for signing in Xcode
+# On a version tag (v*) the builds are attached to that tag's GitHub release
+# (create the release first, e.g. as a draft); other runs keep them as
+# artifacts for 7 days.
 name: Mobile builds
 
 on:
   push:
+    branches: ["**"]
+    tags: ["v*"]          # path filters do not apply to tag pushes
     paths: ["software/mobile/**", ".github/workflows/mobile.yml"]
   pull_request:
     paths: ["software/mobile/**", ".github/workflows/mobile.yml"]
   workflow_dispatch:
+
+permissions:
+  contents: write         # attach the builds to the release on a version tag
 
 jobs:
   test:
@@ -48,9 +56,17 @@ jobs:
       - run: flutter build apk --release
       - run: cp build/app/outputs/flutter-apk/app-release.apk RCTree-android.apk
       - uses: actions/upload-artifact@v4
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        continue-on-error: true   # the account's artifact storage may be full
         with:
           name: RCTree-android
           path: software/mobile/RCTree-android.apk
+          retention-days: 7
+      - name: Attach to the release
+        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" RCTree-android.apk --clobber --repo "$GITHUB_REPOSITORY"
 
   ios:
     needs: test
@@ -72,8 +88,16 @@ jobs:
           mkdir -p Payload && cp -R Runner.app Payload/
           zip -qry ../../../RCTree-ios-unsigned.ipa Payload
       - uses: actions/upload-artifact@v4
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        continue-on-error: true   # the account's artifact storage may be full
         with:
           name: RCTree-ios-unsigned
           path: |
             software/mobile/RCTree-ios-unsigned.ipa
             software/mobile/RCTree-ios-unsigned.zip
+          retention-days: 7
+      - name: Attach to the release
+        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" RCTree-ios-unsigned.ipa RCTree-ios-unsigned.zip --clobber --repo "$GITHUB_REPOSITORY"
