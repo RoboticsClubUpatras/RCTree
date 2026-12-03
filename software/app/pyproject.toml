@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rctree-app"
-version = "1.0.0"
+version = "1.2.0"
 description = "Control app for the RCTree PCB Christmas tree: 3D digital twin, LED control, sensors, music sync, buzzer audio, office tools"
 requires-python = ">=3.10"
 dependencies = [

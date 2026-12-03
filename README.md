@@ -7,8 +7,8 @@
 A three-board **PCB Christmas tree** with **28 individually addressable RGB
 LEDs**, a light sensor, a buzzer and a USB-C link, plus everything needed to
 use it: **Zephyr firmware**, a **USB network interface** that works without
-drivers on Windows, macOS and Linux, and a **desktop control app** with a live
-3D digital twin of the tree.
+drivers on Windows, macOS and Linux, a **desktop control app** with a live
+3D digital twin of the tree, and a **mobile app** for Android and iOS.
 
 The main board and two half boards slot together into a four-bladed tree. Plug
 it into a computer and it shows up as a network adapter; the app finds it on
@@ -69,8 +69,9 @@ Click a clip or its **▶ Watch video** button to play the full video
 
 ## Quick start
 
-1. Plug the assembled tree into a computer with a **data** USB-C cable. The
-   status LED blinks once a second and the LEDs start cycling through effects.
+1. Plug the assembled tree into a computer with a **data** USB-C cable. It
+   plays a short jingle, the status LED blinks once a second and the LEDs
+   show a slow candy cane. The other effects are chosen from the app.
 2. Start the control dashboard, either way:
    - **Packaged app** (no Python needed): `RCTree.app` / `RCTree.exe` from
      the [latest release](https://github.com/RoboticsClubUpatras/RCTree/releases/latest), see the
@@ -89,6 +90,8 @@ Click a clip or its **▶ Watch video** button to play the full video
 3. The app finds the tree by its USB network adapter; no address to type.
    Closing the window keeps RCTree in the menu bar / system tray; starting it
    again, or plugging a tree in, brings the window back.
+4. On a phone: install the [mobile app](#mobile-app) and plug the tree into
+   the phone, or control the computer's tree over Wi-Fi.
 
 ### Windows 11 from source
 
@@ -207,8 +210,9 @@ the app up to the hardware maximum.
 ### Design notes
 
 - Source `.kicad_sch` / `.kicad_pcb` files live under
-  [`electronics/`](electronics); the mechanical STEP assembly used for the 3D
-  twin is in `electronics/RCTree/mechanical`.
+  [`electronics/`](electronics); the mechanical STEP assembly of the three
+  boards, used for the 3D twin, is
+  [`electronics/RCTree/mechanical/Tree_Assy.step`](electronics/RCTree/mechanical/Tree_Assy.step).
 - LED positions, facing directions, tiers and blades are generated **from the
   PCB files** (`software/firmware/scripts/gen_led_geometry.py`), so effects and
   the 3D twin always match the real layout.
@@ -544,16 +548,20 @@ docs/
 - **Hardware:** main board and two halves assembled and working (all 28
   LEDs, light sensor, buzzer, USB). Touch pads parked (IC4 does not report
   touches on the first board). BME688 and IMU not fitted.
-- **Firmware:** effects, USB network link (one firmware for Windows, macOS and
-  Linux), telemetry, per-LED control, DDP, buzzer audio, USB firmware update,
-  boot jingle. Known issue: on macOS the link intermittently does not come up
+- **Firmware:** effects (a slow candy cane after power-up, the rest from the
+  apps), USB network link (one firmware for Windows, macOS and Linux),
+  telemetry, per-LED control, DDP, buzzer audio, USB firmware update, boot
+  jingle. Known issue: on macOS the link intermittently does not come up
   after a boot; the app detects this and re-enumerates the tree's USB, so it
   is back within ~15 s.
   Planned: RTC on the Y1 crystal with an on/off schedule (a first attempt
   was reverted, see the development notes).
 - **App:** 3D twin, LED and global control, scenes, offline preview,
   sensors, music sync, buzzer audio, office tools, automatic discovery of
-  several trees, menu bar / tray mode, start at login, installable builds.
+  several trees, menu bar / tray mode, start at login, installable builds,
+  pairing with phones for remote control.
+- **Mobile app:** Android and iOS, over USB-C or through the desktop app on
+  the same Wi-Fi; built by CI. Not yet tried on real phones over USB-C.
 - **Author:** Ilias Kringos, `ilkringos@gmail.com`
 - **License:** open source with attribution, see [License](#license).
 
@@ -567,7 +575,7 @@ you changed it.
 
 | Part | License |
 |---|---|
-| Software: firmware, desktop app, scripts, case generators | [Apache License 2.0](LICENSE) (keep the [`NOTICE`](NOTICE) file) |
+| Software: firmware, desktop and mobile apps, scripts, case and label generators | [Apache License 2.0](LICENSE) (keep the [`NOTICE`](NOTICE) file) |
 | Hardware (KiCad files), carrying case models, docs, photos, videos | [CC BY 4.0](LICENSE-CC-BY-4.0.txt) |
 | Vendored iro.js colour wheel | MPL-2.0 (its own license) |
 

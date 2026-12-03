@@ -177,14 +177,15 @@ WinUSB driver (Zadig) once. If an update fails, reflash with an ST-LINK.
 ## Rebuilding the 3D model
 
 `rctree_app/assets/tree.glb` and `twin_leds.json` come from the Fusion 360
-STEP assembly:
+STEP assembly of the three boards,
+[`electronics/RCTree/mechanical/Tree_Assy.step`](../../electronics/RCTree/mechanical/Tree_Assy.step):
 
 ```bash
 pip install -e ".[twin]"
 ```
 
 ```bash
-python tools/build_twin.py path/to/Tree_Assy.step
+python tools/build_twin.py
 ```
 
 It drops invisible geometry (copper layers, vias: 1 M → 270 k triangles),

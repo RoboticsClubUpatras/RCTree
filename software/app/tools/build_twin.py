@@ -3,7 +3,9 @@
 """
 Build the 3D digital twin assets from the mechanical STEP assembly.
 
-    python tools/build_twin.py path/to/Tree_Assy.step
+    python tools/build_twin.py [path/to/Tree_Assy.step]
+
+The assembly is electronics/RCTree/mechanical/Tree_Assy.step (the default).
 
 Developer-time only (needs `pip install cascadio trimesh numpy scipy`);
 the app ships the results:
@@ -121,4 +123,5 @@ def main(step_path):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1] if len(sys.argv) > 1 else "Tree_Assy.step"))
+    default = Path(__file__).resolve().parents[3] / "electronics/RCTree/mechanical/Tree_Assy.step"
+    main(Path(sys.argv[1]) if len(sys.argv) > 1 else default)

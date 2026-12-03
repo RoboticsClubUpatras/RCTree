@@ -6,6 +6,7 @@ the front is the tree's label with Christmas greetings, the back has short
 instructions. Both carry QR codes and links to the repository and the club.
 
     pip install reportlab segno pymupdf opencv-python-headless
+    (fonts: Inter, bundled in fonts/, SIL Open Font License)
     python mechanical/case/label/make_label.py [--size 100]
 
 Writes next to this script:
@@ -40,10 +41,13 @@ LIGHT = HexColor("#7A7A7A")
 GREEN = HexColor("#1E8C4E")
 GOLD = HexColor("#E0A100")
 
-AVENIR = "/System/Library/Fonts/Avenir Next.ttc"
-FONTS = {"Bold": 0, "DemiBold": 2, "Medium": 5, "Regular": 7, "Heavy": 8, "Italic": 4}
-for name, idx in FONTS.items():
-    pdfmetrics.registerFont(TTFont(name, AVENIR, subfontIndex=idx))
+# Inter (SIL Open Font License, fonts/OFL.txt), bundled so the labels build the
+# same on any computer; it covers the Greek greeting too
+FONT_DIR = HERE / "fonts"
+FONTS = {"Regular": "Inter-Regular", "Medium": "Inter-Medium", "DemiBold": "Inter-SemiBold",
+         "Bold": "Inter-Bold", "Heavy": "Inter-ExtraBold"}
+for name, file in FONTS.items():
+    pdfmetrics.registerFont(TTFont(name, str(FONT_DIR / f"{file}.ttf")))
 
 
 # ---------------------------------------------------------------------------- helpers
@@ -177,7 +181,7 @@ def front(c, S):
 
 STEPS = [
     ("Power it", "Plug it into a computer, phone or USB charger with a USB-C cable. "
-                 "It plays a jingle and runs its light shows by itself."),
+                 "It plays a jingle and lights up in a slow candy cane."),
     ("Control it", "Get the free RCTree app for Windows, macOS, Linux, Android or iOS "
                    "(scan the GitHub code): effects, colours, music sync, buzzer."),
     ("From a phone", "Plug the tree into the phone, or pair the phone with the desktop "

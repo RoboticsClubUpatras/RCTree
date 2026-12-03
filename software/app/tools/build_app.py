@@ -31,7 +31,7 @@ PKG = HERE / "rctree_app"
 BUILD = HERE / "build"
 DIST = HERE / "dist"
 NAME = "RCTree"
-VERSION = "1.0.0"
+VERSION = "1.2.0"
 SYSTEM = platform.system()
 
 sys.path.insert(0, str(HERE))
