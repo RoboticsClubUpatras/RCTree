@@ -1,0 +1,42 @@
+# Publishes a draft release once the app and mobile builds for its version
+# tag are all attached (see app.yml and mobile.yml), so a release can finish
+# without anyone watching: create the draft, push the v* tag, done.
+name: Publish release
+
+on:
+  workflow_run:
+    workflows: ["App builds", "Mobile builds"]
+    types: [completed]
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      startsWith(github.event.workflow_run.head_branch, 'v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the draft when every build is attached
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          set -euo pipefail
+          state=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft || echo none)
+          if [ "$state" != "true" ]; then echo "no draft release for $TAG ($state)"; exit 0; fi
+          have=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+          for f in RCTree-macos.zip RCTree-windows.zip RCTree-linux.tar.gz \
+                   RCTree-android.apk RCTree-ios-unsigned.ipa RCTree-ios-unsigned.zip; do
+            if ! grep -qx "$f" <<<"$have"; then echo "still waiting for $f"; exit 0; fi
+          done
+          # both build workflows for this tag must have succeeded on the tag's commit
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)
+          for wf in app.yml mobile.yml; do
+            ok=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "$wf" --commit "$sha" \
+                 --json conclusion --jq '[.[] | select(.conclusion=="success")] | length')
+            if [ "$ok" = "0" ]; then echo "waiting for $wf to succeed on $sha"; exit 0; fi
+          done
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+          echo "published $TAG"
