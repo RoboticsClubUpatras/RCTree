@@ -15,6 +15,12 @@
  *    Windows (UsbNcm) and Linux (cdc_ncm) are fine with either order.
  *  - MAC addresses come from the chip UID at runtime (tree_id.c): tree
  *    side and the host-side iMACAddress string, unique per tree.
+ *  - Bulk OUT is received one packet per transfer and NTBs are rebuilt from
+ *    wBlockLength (ncm_rx_feed()). Windows ends an NTB that is a multiple
+ *    of wMaxPacketSize with no zero-length packet, so with upstream's one
+ *    transfer per NTB the NTB waited for the host's next one, both landed in
+ *    one transfer and were dropped: UDP payloads of 53-56, 117-120, ...
+ *    bytes never arrived on Windows.
  */
 
 #define DT_DRV_COMPAT zephyr_cdc_ncm_ethernet
@@ -188,11 +194,26 @@ union recv_ntb {
 /*
  * Transfers through two endpoints proceed in a synchronous manner,
  * with maximum block of CDC_NCM_SEND_NTB_MAX_SIZE.
+ * RCTree: bulk IN only; OUT has its own packet-sized pool below.
  */
 UDC_BUF_POOL_DEFINE(cdc_ncm_ep_pool,
-		    DT_NUM_INST_STATUS_OKAY(DT_DRV_COMPAT) * 2,
+		    DT_NUM_INST_STATUS_OKAY(DT_DRV_COMPAT),
 		    MAX(CDC_NCM_SEND_NTB_MAX_SIZE, CDC_NCM_RECV_NTB_MAX_SIZE),
 		    sizeof(struct udc_buf_info), NULL);
+
+/* RCTree: bulk OUT is received one packet per transfer (see ncm_rx_feed()) */
+/* Bulk OUT wMaxPacketSize at full speed. The STM32G0 USB is full-speed only
+ * (CONFIG_USBD_MAX_SPEED says high speed because the STM32 UDC driver
+ * supports it on other parts); cdc_ncm_out_start() refuses a HS bus.
+ */
+#define NCM_OUT_PKT_SIZE 64U
+
+UDC_BUF_POOL_DEFINE(cdc_ncm_out_pool, DT_NUM_INST_STATUS_OKAY(DT_DRV_COMPAT),
+		    NCM_OUT_PKT_SIZE, sizeof(struct udc_buf_info), NULL);
+
+static union recv_ntb ncm_rx_ntb __aligned(4);
+static uint16_t ncm_rx_len;
+static bool ncm_rx_skip; /* discard until the transfer ends */
 
 /*
  * Collection of descriptors used to assemble specific function descriptors.
@@ -342,11 +363,20 @@ static int cdc_ncm_out_start(struct usbd_class_data *const c_data)
 		return -EBUSY;
 	}
 
+	/* RCTree: one packet per transfer, NTBs are reassembled in ncm_rx_feed() */
+	if (cdc_ncm_get_bulk_in_mps(c_data) != NCM_OUT_PKT_SIZE) {
+		LOG_ERR("NTB reassembly needs a full-speed bus");
+		atomic_clear_bit(&data->state, CDC_NCM_OUT_ENGAGED);
+		return -ENOTSUP;
+	}
+
 	ep = cdc_ncm_get_bulk_out(c_data);
-	buf = cdc_ncm_buf_alloc(ep);
+	buf = net_buf_alloc(&cdc_ncm_out_pool, K_NO_WAIT);
 	if (buf == NULL) {
+		atomic_clear_bit(&data->state, CDC_NCM_OUT_ENGAGED);
 		return -ENOMEM;
 	}
+	udc_get_buf_info(buf)->ep = ep;
 
 	ret = usbd_ep_enqueue(c_data, buf);
 	if (ret) {
@@ -442,11 +472,13 @@ static int verify_nth16(struct cdc_ncm_eth_data *const data,
 	return 0;
 }
 
-static int check_frame(struct cdc_ncm_eth_data *data, struct net_buf *const buf)
+#define NET_PKT_ALLOC_TIMEOUT 100 /* ms */
+
+/* RCTree: validate one complete NTB (exactly wBlockLength bytes). */
+static int check_frame(struct cdc_ncm_eth_data *data, const union recv_ntb *const ntb,
+		       const uint16_t len)
 {
-	const union recv_ntb *ntb = (union recv_ntb *)buf->data;
 	const struct nth16 *nthdr16 = &ntb->nth;
-	uint16_t len = buf->len;
 	int ndx = 0;
 	const struct ndp16_datagram *ndp_datagram;
 	const struct ndp16 *ndptr16;
@@ -516,111 +548,144 @@ static int check_frame(struct cdc_ncm_eth_data *data, struct net_buf *const buf)
 	return 0;
 }
 
-#define NET_PKT_ALLOC_TIMEOUT 100 /* ms */
-
-static int cdc_ncm_acl_out_cb(struct usbd_class_data *const c_data,
-			      struct net_buf *const buf, const int err)
+/* RCTree: hand every datagram of one validated NTB to the network stack. */
+static void ncm_deliver_ntb(struct cdc_ncm_eth_data *data, const union recv_ntb *const ntb)
 {
-	const struct device *dev = usbd_class_get_private(c_data);
-	const union recv_ntb *ntb = (union recv_ntb *)buf->data;
-	struct cdc_ncm_eth_data *data = dev->data;
-	const struct ndp16_datagram *ndp_datagram;
-	const struct nth16 *nthdr16;
+	const struct nth16 *nthdr16 = &ntb->nth;
 	const struct ndp16 *ndp;
-	struct net_pkt *pkt, *src;
+	const struct ndp16_datagram *ndp_datagram;
+	struct net_pkt *pkt;
 	uint16_t start, len;
 	uint16_t count;
-	int ret;
 
-	if (err || buf->len == 0) {
-		if (err != -ECONNABORTED) {
-			LOG_ERR("Bulk OUT transfer error (%d) or zero length", err);
-		}
-
-		goto restart_out_transfer;
-	}
-
-	ret = check_frame(data, buf);
-	if (ret < 0) {
-		LOG_ERR("check frame failed (%d)", ret);
-		goto restart_out_transfer;
-	}
-
-	/* Temporary source pkt we use to copy one Ethernet frame from
-	 * the list of USB net_buf's.
-	 */
-	src = net_pkt_alloc(K_MSEC(NET_PKT_ALLOC_TIMEOUT));
-	if (src == NULL) {
-		LOG_ERR("src packet alloc fail");
-		goto restart_out_transfer;
-	}
-
-	net_pkt_append_buffer(src, buf);
-	net_pkt_set_overwrite(src, true);
-
-	nthdr16 = &ntb->nth;
 	LOG_DBG("NTH16: wSequence %u wBlockLength %u wNdpIndex %u",
 		nthdr16->wSequence, nthdr16->wBlockLength, nthdr16->wNdpIndex);
 
-	/* NDP may be anywhere in the transfer buffer. Offsets, like wNdpIndex
+	/* NDP may be anywhere in the NTB. Offsets, like wNdpIndex
 	 * or wDatagramIndex are always of from byte zero of the NTB.
 	 */
 	ndp = (const struct ndp16 *)(ntb->data + sys_le16_to_cpu(nthdr16->wNdpIndex));
-	LOG_DBG("NDP16: wLength %u", sys_le16_to_cpu(ndp->wLength));
-
-	ndp_datagram = (struct ndp16_datagram *)&ndp->datagram[0];
+	ndp_datagram = (const struct ndp16_datagram *)&ndp->datagram[0];
 
 	/* There is one (terminating zero) or more datagram pointer
 	 * entries starting after 8 bytes of header information.
 	 */
 	count = (sys_le16_to_cpu(ndp->wLength) - 8U) / 4U;
-	LOG_DBG("%u datagram%s received", count, count == 1 ? "" : "s");
 
 	for (int i = 0; i < count; i++) {
 		start = sys_le16_to_cpu(ndp_datagram[i].wDatagramIndex);
 		len = sys_le16_to_cpu(ndp_datagram[i].wDatagramLength);
 
-		LOG_DBG("[%d] start %u len %u", i, start, len);
 		if (start == 0 || len == 0) {
-			LOG_DBG("Terminating zero datagram %u", i);
 			break;
 		}
 
-		pkt = net_pkt_rx_alloc_with_buffer(data->iface, len, NET_AF_UNSPEC, 0, K_FOREVER);
-		if (!pkt) {
+		pkt = net_pkt_rx_alloc_with_buffer(data->iface, len, NET_AF_UNSPEC, 0,
+						   K_MSEC(NET_PKT_ALLOC_TIMEOUT));
+		if (pkt == NULL) {
 			LOG_ERR("No memory for net_pkt");
-			goto unref_packet;
+			return;
 		}
 
-		net_pkt_cursor_init(src);
-
-		ret = net_pkt_skip(src, start);
-		if (ret < 0) {
-			LOG_ERR("Cannot advance pkt by %u bytes (%d)", start, ret);
+		if (net_pkt_write(pkt, &ntb->data[start], len) < 0) {
+			LOG_ERR("Cannot copy data");
 			net_pkt_unref(pkt);
-			goto unref_packet;
+			return;
 		}
-
-		ret = net_pkt_copy(pkt, src, len);
-		if (ret < 0) {
-			LOG_ERR("Cannot copy data (%d)", ret);
-			net_pkt_unref(pkt);
-			goto unref_packet;
-		}
-
-		LOG_DBG("Received packet len %zu", net_pkt_get_len(pkt));
 
 		if (net_recv_data(data->iface, pkt) < 0) {
 			LOG_ERR("Packet %p dropped by network stack", pkt);
 			net_pkt_unref(pkt);
 		}
 	}
+}
 
-unref_packet:
-	src->buffer = NULL;
-	net_pkt_unref(src);
+/*
+ * RCTree: OUT data arrives one packet per transfer and NTBs are rebuilt
+ * here from wBlockLength.
+ *
+ * Windows' UsbNcm host ends an NTB whose length is a multiple of
+ * wMaxPacketSize with neither a zero-length packet nor a pad byte. With
+ * one 2048-byte transfer per NTB (upstream), the controller then keeps
+ * filling the transfer: the NTB waits until the host sends anything else,
+ * the next NTB lands in the same transfer, and upstream (which expects
+ * transfer length == wBlockLength) dropped both. UDP requests with
+ * payloads of 53-56, 117-120, ... bytes were lost on Windows.
+ *
+ * A short packet (< wMaxPacketSize) or a ZLP ends a transfer: anything left
+ * over then (a host's 1-byte pad, or a broken NTB) is discarded, which also
+ * resynchronises after an error.
+ */
+static void ncm_rx_reset(void)
+{
+	ncm_rx_len = 0;
+	ncm_rx_skip = false;
+}
 
-restart_out_transfer:
+static void ncm_rx_feed(struct cdc_ncm_eth_data *data, const uint8_t *src, uint16_t n,
+			bool end_of_transfer)
+{
+	uint16_t blk;
+
+	if (!ncm_rx_skip) {
+		if (n > sizeof(ncm_rx_ntb.data) - ncm_rx_len) {
+			LOG_WRN("NTB overflow, dropped");
+			ncm_rx_len = 0;
+			ncm_rx_skip = true;
+		} else {
+			memcpy(&ncm_rx_ntb.data[ncm_rx_len], src, n);
+			ncm_rx_len += n;
+		}
+	}
+
+	while (!ncm_rx_skip && ncm_rx_len >= sizeof(struct nth16)) {
+		blk = sys_le16_to_cpu(ncm_rx_ntb.nth.wBlockLength);
+
+		if (sys_le32_to_cpu(ncm_rx_ntb.nth.dwSignature) != NTH16_SIGNATURE ||
+		    blk < sizeof(struct nth16) || blk > sizeof(ncm_rx_ntb.data)) {
+			/* not at an NTB start: a host pad byte or garbage */
+			ncm_rx_len = 0;
+			ncm_rx_skip = true;
+			break;
+		}
+
+		if (ncm_rx_len < blk) {
+			break; /* rest of this NTB still to come */
+		}
+
+		if (check_frame(data, &ncm_rx_ntb, blk) == 0) {
+			ncm_deliver_ntb(data, &ncm_rx_ntb);
+		}
+
+		/* another NTB may follow in the same transfer */
+		ncm_rx_len -= blk;
+		memmove(ncm_rx_ntb.data, &ncm_rx_ntb.data[blk], ncm_rx_len);
+	}
+
+	if (end_of_transfer) {
+		if (ncm_rx_len != 0 && !ncm_rx_skip) {
+			LOG_DBG("transfer ended with %u spare bytes", ncm_rx_len);
+		}
+		ncm_rx_reset();
+	}
+}
+
+static int cdc_ncm_acl_out_cb(struct usbd_class_data *const c_data,
+			      struct net_buf *const buf, const int err)
+{
+	const struct device *dev = usbd_class_get_private(c_data);
+	struct cdc_ncm_eth_data *data = dev->data;
+
+	if (err) {
+		if (err != -ECONNABORTED) {
+			LOG_ERR("Bulk OUT transfer error (%d)", err);
+		}
+		ncm_rx_reset();
+	} else {
+		/* a ZLP or short packet ends the host's transfer */
+		ncm_rx_feed(data, buf->data, buf->len, buf->len < NCM_OUT_PKT_SIZE);
+	}
+
 	net_buf_unref(buf);
 
 	atomic_clear_bit(&data->state, CDC_NCM_OUT_ENGAGED);
@@ -867,6 +932,7 @@ static void usbd_cdc_ncm_update(struct usbd_class_data *const c_data,
 		atomic_set_bit(&data->state, CDC_NCM_DATA_IFACE_ENABLED);
 		data->if_state = IF_STATE_INIT;
 		(void)k_work_reschedule(&data->notif_work, K_MSEC(100));
+		ncm_rx_reset(); /* RCTree: fresh NTB reassembly */
 		ret = cdc_ncm_out_start(c_data);
 		if (ret < 0) {
 			LOG_ERR("Failed to start OUT transfer (%d)", ret);
