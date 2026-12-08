@@ -24,6 +24,7 @@
 #include "leds.h"
 #include "touch.h"
 #include "ui.h"
+#include "scene_store.h"
 #include "usb_net.h"
 
 LOG_MODULE_REGISTER(main, LOG_LEVEL_INF);
@@ -60,6 +61,11 @@ int main(void)
 		led_fx_play_once("identify", CONFIG_RCTREE_IDENTIFY_MS);
 	}
 	led_fx_start();
+
+	/* a scene saved from the app replaces the defaults above */
+	if (IS_ENABLED(CONFIG_RCTREE_USB_NET)) {
+		scene_store_apply_saved();
+	}
 
 	if (buzzer_init() < 0) {
 		LOG_ERR("buzzer init failed");

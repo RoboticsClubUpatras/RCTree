@@ -163,6 +163,11 @@ void led_fx_set_speed(uint16_t percent)
 	speed = CLAMP(percent, 1, 1000);
 }
 
+uint16_t led_fx_get_speed(void)
+{
+	return speed;
+}
+
 void led_fx_pause(void)
 {
 	k_mutex_lock(&lock, K_FOREVER); /* waits for a frame in progress */

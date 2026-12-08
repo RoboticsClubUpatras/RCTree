@@ -89,6 +89,7 @@ bool led_fx_get_autoplay(void);
 
 /** Animation speed in percent (100 = normal) */
 void led_fx_set_speed(uint16_t percent);
+uint16_t led_fx_get_speed(void);
 
 /**
  * @brief Stop rendering (the framebuffer is left alone) so another module

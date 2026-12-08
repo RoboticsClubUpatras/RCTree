@@ -207,6 +207,15 @@ void led_ctrl_set_color_correction(uint8_t r, uint8_t g, uint8_t b)
 	k_mutex_unlock(&fb_lock);
 }
 
+void led_ctrl_get_color_correction(uint8_t rgb[3])
+{
+	k_mutex_lock(&fb_lock, K_FOREVER);
+	rgb[0] = cc[0];
+	rgb[1] = cc[1];
+	rgb[2] = cc[2];
+	k_mutex_unlock(&fb_lock);
+}
+
 void led_ctrl_set_power_limit(uint32_t ma)
 {
 	limit_ma = ma;

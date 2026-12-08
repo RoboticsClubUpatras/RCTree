@@ -20,13 +20,21 @@ both. It reaches the tree in one of three ways:
 
 | Tab | What it does |
 |---|---|
-| **Lights** | Every effect, previous/next, auto cycle, brightness, speed; favourite colours and a colour wheel for the whole tree, or **paint single LEDs** by tapping them on the 3D tree; scenes (save and recall a look) |
+| **Lights** | Every effect, previous/next, auto cycle, brightness, speed; favourite colours and a colour wheel for the whole tree, or **paint single LEDs** by tapping them on the 3D tree; scenes (save and recall a look, long-press to keep one on the tree for power-up) |
 | **Music** | Music sync. On USB the phone listens with its microphone (the desktop app's analysis and effects, ported: 4 bands with auto gain, beat detection, spectrum / pulse / fountain / spin / sparkle). Through a computer, it switches the computer's own system-audio music sync |
 | **Sound** | Buzzer volume, a one-octave piano, melodies |
 | **Tree** | Live LED current, chip temperature, light, frame rate, uptime, firmware; the LED current limit while the phone powers the tree; Microsoft Teams status light (through a computer); identify, restart; **firmware update over USB-C** (Android) |
 
 The 3D tree at the top shows what the real tree shows (its live pixels), turns
 slowly and can be turned by dragging.
+
+**Power-up scene.** Long-press a scene in *Lights* and choose **Save to
+tree**: the tree keeps it in its own flash and shows it every time it powers
+up, with no phone or computer. A chip icon marks the scene the tree holds;
+the line under the scenes says what the tree starts with, and **Reset**
+brings back the default (slow candy cane, 20 %). This works over USB-C and
+through the desktop app (then it saves one of the computer's scenes). Trees
+with older firmware do not offer it: update the firmware first.
 
 ## Connecting over USB-C
 
@@ -70,7 +78,8 @@ with Bonjour (`_rctree._tcp`) once phones are allowed:
 
 The phone keeps its own token (only a hash is stored on the computer, and it
 can be removed there any time). Everything the dashboard does is available:
-effects, colours, painting LEDs, scenes (the computer's), music sync of the
+effects, colours, painting LEDs, scenes (the computer's, including saving
+one on the tree for power-up), music sync of the
 computer's own audio, Teams status, buzzer. Firmware updates and the
 computer's local settings are not exposed. If the phone does not find the
 computer (some networks block multicast), use *Add address* with the

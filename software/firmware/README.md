@@ -220,7 +220,13 @@ scripts/rtt.sh
 - At boot the buzzer plays the opening of "Jingle Bells" (~3 s,
   `CONFIG_RCTREE_BOOT_JINGLE`, on by default).
 - After power-up the tree shows a slow candy cane (one turn every 6 s,
-  `CONFIG_RCTREE_DEFAULT_EFFECT`) with auto mode off. The other effects are
+  `CONFIG_RCTREE_DEFAULT_EFFECT`) with auto mode off, at brightness 51/255
+  (20 %, `CONFIG_LED_CTRL_DEFAULT_BRIGHTNESS`), unless a scene was saved on
+  it: the `save` command (PROTOCOL.md, *Power-up scene*) keeps the current
+  effect with its speed and auto mode, or the live pixels, plus brightness
+  and colour correction, in the last 2 KB flash page (`scene_partition` in
+  the board DTS, outside the image so DFU leaves it alone). `forget` brings
+  the default back. The other effects are
   chosen from the app (or the touch pads, once fitted): cascade, rainbow,
   spin, twinkle, candy, breathe, walk (one LED at a time in white, index
   order; the speed setting sets the pace, 100 % = 8 LEDs/s). Auto mode
@@ -311,4 +317,5 @@ SWD at all (it reads ~0 V without it and cannot connect).
   hardware: Zephyr's clock driver waits forever for LSERDY.
 - The SPI header (J6) is described in the devicetree but not used yet.
 - The VEML7700 lux reading includes light from the tree's own LEDs.
-- Settings (brightness, effect, ...) are not persisted across reboots yet.
+- Only the power-up scene is persisted (see above); other settings such as
+  the power limit and buzzer volume reset at every reboot.

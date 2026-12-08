@@ -33,6 +33,9 @@ DEFAULTS: dict[str, Any] = {
         {"id": "s3", "name": "Party", "fav": True, "kind": "effect", "effect": "rainbow",
          "auto": False, "speed": 300, "brightness": 255},
     ],
+    # tree id -> id of the scene saved on that tree for power-up (tells apart scenes
+    # that differ only in brightness)
+    "tree_scenes": {},
     "app": {"open_on_plug": True, "start_at_login": False},
     "scene": {
         "light_auto": True,     # studio light follows the tree's light sensor

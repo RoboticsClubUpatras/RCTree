@@ -25,6 +25,7 @@
 #include "../json_lite.h"
 #include "../leds.h"
 #include "../live.h"
+#include "../scene_store.h"
 #include "../sensors.h"
 #include "../usb_net.h"
 #include "../version.h"
@@ -480,6 +481,75 @@ static const char *cmd_resume(const char *req, struct jl_out *o, const struct ne
 	return OK;
 }
 
+/* power-up scene (scene_store.c) */
+static void scene_fields(struct jl_out *o, const struct scene *sc)
+{
+	uint32_t used, cap;
+
+	jl_raw(o, ",\"kind\":\"%s\",\"brightness\":%u,\"cc\":[%u,%u,%u]",
+	       sc->kind == SCENE_EFFECT ? "effect" : "colours", sc->brightness, sc->cc[0],
+	       sc->cc[1], sc->cc[2]);
+	if (sc->kind == SCENE_EFFECT) {
+		jl_raw(o, ",\"effect\":\"%s\",\"speed\":%u,\"auto\":%s", sc->effect, sc->speed,
+		       sc->autoplay ? "true" : "false");
+	} else {
+		jl_raw(o, ",\"rgb\":\"");
+		for (size_t i = 0; i < sc->num_pixels; i++) {
+			jl_raw(o, "%02x%02x%02x", sc->px[i].r, sc->px[i].g, sc->px[i].b);
+		}
+		jl_raw(o, "\"");
+	}
+	scene_store_stats(&used, &cap);
+	jl_raw(o, ",\"slots_used\":%u,\"slots\":%u", used, cap);
+}
+
+static const char *cmd_save(const char *req, struct jl_out *o, const struct net_sockaddr_in *f)
+{
+	static struct scene sc;
+	const char *why = scene_store_capture(&sc);
+
+	if (why != NULL) {
+		return why;
+	}
+	if (scene_store_save(&sc) < 0) {
+		return "flash write failed";
+	}
+	jl_raw(o, ",\"saved\":true");
+	scene_fields(o, &sc);
+	return OK;
+}
+
+static const char *cmd_saved(const char *req, struct jl_out *o, const struct net_sockaddr_in *f)
+{
+	static struct scene sc;
+	uint32_t used, cap;
+
+	if (scene_store_load(&sc)) {
+		jl_raw(o, ",\"saved\":true");
+		scene_fields(o, &sc);
+	} else {
+		scene_store_stats(&used, &cap);
+		jl_raw(o, ",\"saved\":false,\"slots_used\":%u,\"slots\":%u", used, cap);
+	}
+	return OK;
+}
+
+static const char *cmd_forget(const char *req, struct jl_out *o, const struct net_sockaddr_in *f)
+{
+	static const struct scene none = {.kind = SCENE_NONE};
+	static struct scene sc;
+
+	if (!scene_store_load(&sc)) {
+		jl_raw(o, ",\"saved\":false");
+		return OK; /* nothing saved: no flash write */
+	}
+	if (scene_store_save(&none) < 0) {
+		return "flash write failed";
+	}
+	jl_raw(o, ",\"saved\":false");
+	return OK;
+}
+
 static const char *cmd_geometry(const char *req, struct jl_out *o,
 				const struct net_sockaddr_in *f)
 {
@@ -612,6 +682,9 @@ static const struct {
 	{"stop_sound", cmd_stop_sound},
 	{"reboot", cmd_reboot},
 	{"dfu", cmd_dfu},
+	{"save", cmd_save},
+	{"saved", cmd_saved},
+	{"forget", cmd_forget},
 };
 
 static void ctrl_rx(struct udp_svc *svc, uint8_t *data, size_t len,

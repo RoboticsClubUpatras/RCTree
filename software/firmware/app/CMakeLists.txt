@@ -30,6 +30,7 @@ target_sources_ifdef(CONFIG_RCTREE_USB_NET app PRIVATE
   src/net/audio_rx.c
   src/live.c
   src/json_lite.c
+  src/scene_store.c
 )
 
 target_sources(app PRIVATE
