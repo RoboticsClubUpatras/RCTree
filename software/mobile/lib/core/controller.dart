@@ -100,6 +100,12 @@ class TreeController extends ChangeNotifier {
   late List<Rgb> pixels = List.filled(g.n, black);
   List<Rgb>? manual;
 
+  // ---- power-up scene stored on the tree (firmware save / saved / forget)
+  bool _directCanSave = false, _deskCanSave = false;
+  Map<String, dynamic>? treeSaved; // direct link: the tree's 'saved' reply
+  String? _deskTreeSaved; // desktop: its description of the tree's power-up scene
+  bool _deskHasScene = false;
+
   // ---- desktop extras
   List<Map<String, dynamic>> desktopScenes = [];
   bool teams = false, desktopMusic = false;
@@ -393,6 +399,14 @@ class TreeController extends ChangeNotifier {
     } catch (_) {}
     await _try(() => l.check('power_limit', args: {'ma': phonePowerLimit}));
     await _try(() => l.check('volume', args: {'value': volume}));
+    // older firmware has no 'saved' command: then scenes cannot go on the tree
+    try {
+      final r = await l.cmd('saved', retries: 1);
+      _directCanSave = r['ok'] == true;
+      treeSaved = _directCanSave && r['saved'] == true ? r : null;
+    } catch (_) {
+      _directCanSave = false;
+    }
     _changed();
   }
 
@@ -445,6 +459,9 @@ class TreeController extends ChangeNotifier {
       _ => 'effect',
     };
     desktopScenes = List<Map<String, dynamic>>.from(s['scenes'] ?? []);
+    _deskCanSave = s['can_save'] == true;
+    _deskTreeSaved = s['tree_saved'] as String?;
+    _deskHasScene = s['tree_has_scene'] == true;
     teams = s['teams'] == true;
     presence = s['presence'];
     desktopMusic = s['music'] == true;
@@ -602,16 +619,91 @@ class TreeController extends ChangeNotifier {
   }
 
   // ---- scenes
-  List<({String id, String name, String subtitle})> get sceneList => isDesktop
+  List<({String id, String name, String subtitle, bool onTree})> get sceneList => isDesktop
       ? [
           for (final s in desktopScenes)
             (id: s['id'] as String, name: s['name'] as String,
-              subtitle: s['kind'] == 'colours' ? 'colours' : '${s['effect'] ?? ''}')
+              subtitle: s['kind'] == 'colours' ? 'colours' : '${s['effect'] ?? ''}',
+              onTree: s['on_tree'] == true)
         ]
       : [
           for (final s in scenes)
-            (id: s.id, name: s.name, subtitle: s.kind == 'colours' ? 'colours' : s.effect)
+            (id: s.id, name: s.name, subtitle: s.kind == 'colours' ? 'colours' : s.effect,
+              onTree: _onTree(s))
         ];
+
+  /// The tree can keep a scene for power-up (firmware with save / saved / forget).
+  bool get canSaveToTree => isDesktop ? remoteTree && _deskCanSave : linkUp && _directCanSave;
+
+  /// What the tree shows at power-up, for the Lights tab.
+  String get powerUpText {
+    if (isDesktop) return _deskTreeSaved ?? '';
+    final t = treeSaved;
+    if (t == null) return 'the default (slow candy cane, 20 %)';
+    final pct = ((t['brightness'] ?? 255) / 2.55).round();
+    if (t['kind'] != 'effect') return 'manual colours · $pct %';
+    return '${t['effect']} · speed ${t['speed']} %${t['auto'] == true ? ' · auto' : ''} · $pct %';
+  }
+
+  bool get hasTreeScene => isDesktop ? _deskHasScene : treeSaved != null;
+
+  /// Same rule as the desktop app: the scene saved from here, while the tree still
+  /// holds its look; else the scene with the same look and brightness.
+  bool _onTree(Scene s) {
+    final t = treeSaved;
+    if (t == null || !linkUp) return false;
+    final sid = _prefs.getString(_treeSceneKey);
+    final mine = scenes.where((x) => x.id == sid).firstOrNull;
+    if (mine != null && _sameLook(mine, t)) return s.id == sid;
+    return _sameLook(s, t) && t['brightness'] == s.brightness;
+  }
+
+  bool _sameLook(Scene s, Map<String, dynamic> t) {
+    if (s.kind == 'colours') {
+      return t['kind'] == 'colours' &&
+          (t['rgb'] as String? ?? '').toLowerCase() ==
+              (s.frame ?? []).map((h) => h.replaceAll('#', '').toLowerCase()).join();
+    }
+    return t['kind'] == 'effect' &&
+        t['effect'] == s.effect &&
+        t['speed'] == s.speed &&
+        (t['auto'] == true) == s.auto;
+  }
+
+  /// Which of our scenes went on this tree (per tree id).
+  String get _treeSceneKey => 'tree_scene_${info['tree_id'] ?? ''}';
+
+  /// Show a scene and keep it on the tree: it then shows it at power-up, without an app.
+  Future<void> saveToTree(String id) async {
+    if (isDesktop) return _desk('save_to_tree', {'id': id});
+    if (!linkUp) return say('No tree connected');
+    if (music.running) await stopMusic();
+    await applyScene(id);
+    try {
+      treeSaved = await link!.check('save', timeout: const Duration(milliseconds: 1500));
+      _prefs.setString(_treeSceneKey, id);
+      final name = scenes.where((s) => s.id == id).firstOrNull?.name ?? 'The scene';
+      say("'$name' is now the tree's power-up scene");
+    } on TreeError catch (e) {
+      say(e.message.replaceFirst('save: ', ''));
+    }
+    _changed();
+  }
+
+  /// Back to the firmware's default power-up look.
+  Future<void> forgetTreeScene() async {
+    if (isDesktop) return _desk('forget_tree');
+    if (!linkUp) return;
+    try {
+      await link!.check('forget', timeout: const Duration(milliseconds: 1500));
+      treeSaved = null;
+      _prefs.remove(_treeSceneKey);
+      say('The tree starts with its default scene again');
+    } on TreeError catch (e) {
+      say(e.message);
+    }
+    _changed();
+  }
 
   Future<void> applyScene(String id) async {
     if (isDesktop) return _desk('scene', {'id': id});

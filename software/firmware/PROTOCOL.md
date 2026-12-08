@@ -68,8 +68,8 @@ sender's address and port every `period_ms`. The lease lasts 60 s: send
 | `speed` | `percent` 1..1000 | animation speed |
 | `identify` | `ms` (default 12000) | plays the geometry check sequence once |
 
-Effects: cascade, rainbow, spin, twinkle, candy, breathe (+ hidden identify,
-flash). New effects in `app/src/effects/` appear here automatically.
+Effects: cascade, rainbow, spin, twinkle, candy, breathe, walk (+ hidden
+identify, flash). New effects in `app/src/effects/` appear here automatically.
 
 ### Pixels (live control)
 
@@ -86,6 +86,29 @@ Colours are `"rrggbb"` hex. Writing pixels pauses the effects until
 | `brightness` | `value` 0..255 (global, applied after gamma) |
 | `power_limit` | `ma` 50..1500 (total LED current cap, default 900) |
 | `color_correction` | `r`, `g`, `b` 0..255 (white balance) |
+
+### Power-up scene
+
+The tree can keep one scene in its last flash page (2 KB, kept by firmware
+updates) and shows it at power-up instead of the default (slow candy cane,
+brightness 51 = 20 %).
+
+| cmd | arguments | notes |
+|---|---|---|
+| `save` | | keeps what the tree shows now: the current effect with its speed and `auto`, or the live pixels if `fill`/`pixel`/`pixels` are active; plus brightness and colour correction |
+| `saved` | | `saved` (bool) and, if true, the scene fields below |
+| `forget` | | back to the default at the next power-up |
+
+`save` and `saved` also reply with `saved` and with `slots_used` and `slots`
+(records in the page; it is erased and rewritten when full); `forget`
+replies `saved: false`. Scene fields: `kind` (`effect` or
+`colours`), `brightness`, `cc: [r,g,b]`, then for an effect `effect`,
+`speed`, `auto`, or for colours `rgb` (all pixels concatenated).
+
+Errors: `a DDP stream cannot be saved` (a DDP sender owns the pixels),
+`this effect cannot be saved` (a hidden effect), `flash write failed`.
+Firmware without these commands answers `save` with an error, so apps check
+`saved` first.
 
 ### Geometry
 

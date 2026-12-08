@@ -82,6 +82,14 @@ NetworkManager).
 - **Scenes**: save the current look (effect, speed, brightness, auto cycle,
   or hand-set colours for every LED) under a name, recall it with one click,
   star favourites. Favourites are also in the top bar and the tray menu.
+- **Power-up scene**: the chip button next to a scene keeps it on the tree
+  itself (in its flash), so the tree shows it every time it powers up, even
+  with no computer. The button turns green on the scene the tree holds, and
+  the line under the list says what the tree starts with; **Reset to
+  default** brings back the slow candy cane at 20 %. Needs firmware with
+  scene saving: older trees hide the button (update in *Settings ›
+  Firmware*). Music sync and Teams status run on the computer, so they
+  cannot be saved on the tree.
 - **Offline preview**: with no tree connected, the tree's own effects run in
   the app (Python ports of the firmware effects, same maths and timing) and
   animate the 3D model; effect, speed and auto cycle buttons drive the

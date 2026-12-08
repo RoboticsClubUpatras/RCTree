@@ -136,6 +136,7 @@ uint8_t led_ctrl_get_brightness(void);
 
 /** Per-colour scale 0..255 for white balance, applied in linear space */
 void led_ctrl_set_color_correction(uint8_t r, uint8_t g, uint8_t b);
+void led_ctrl_get_color_correction(uint8_t rgb[3]);
 
 /** Total LED current budget in mA, 0 = unlimited */
 void led_ctrl_set_power_limit(uint32_t ma);

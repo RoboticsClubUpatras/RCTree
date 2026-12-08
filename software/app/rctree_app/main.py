@@ -75,6 +75,8 @@ state = {
     "busy": None,
     "trees": [],                       # connected tree links (network.Link)
     "speed": 100,                      # effect speed % last set from the app
+    "can_save": False,                 # the tree's firmware has save/saved/forget
+    "tree_saved": None,                # what the tree shows at power-up ("saved" reply)
 }
 history = {k: deque(maxlen=600) for k in ("t", "lux", "ma", "temp")}
 
@@ -95,6 +97,19 @@ async def on_connection(up: bool) -> None:
         if rep:
             state["effects"] = [e["name"] for e in rep["effects"] if not e.get("hidden")]
         await client.try_cmd("volume", value=settings["buzzer"]["volume"])
+        await refresh_tree_saved()
+    else:
+        state["can_save"], state["tree_saved"] = False, None
+
+
+async def refresh_tree_saved() -> None:
+    """Ask the tree what it shows at power-up (older firmware: no 'saved' command)."""
+    try:
+        rep = await client.cmd("saved", retries=1)
+    except TreeError:
+        return
+    state["can_save"] = bool(rep.get("ok"))
+    state["tree_saved"] = rep if rep.get("ok") and rep.get("saved") else None
 
 
 client.on_connection.append(on_connection)
@@ -488,6 +503,88 @@ async def stop_music() -> None:
     await renderer.stop("music sync")
 
 
+# ---- power-up scene stored on the tree (firmware save / saved / forget) ---------------------
+
+def _same_look(sc: dict, t: dict) -> bool:
+    """Does scene `sc` show what the tree's saved record `t` shows (brightness aside)?"""
+    if sc.get("kind") == "colours":
+        frame = "".join(h.lstrip("#").lower() for h in sc.get("frame", []))
+        return t.get("kind") == "colours" and t.get("rgb", "").lower() == frame
+    return (t.get("kind") == "effect" and t.get("effect") == sc.get("effect")
+            and int(t.get("speed", 0)) == int(sc.get("speed", 100))
+            and bool(t.get("auto")) == bool(sc.get("auto", False)))
+
+
+def _tree_key() -> str:
+    return str(client.info.get("tree_id", ""))
+
+
+def _remember_tree_scene(sid: Optional[str]) -> None:
+    """Note which scene went on this tree (None: none of ours / the default)."""
+    saved = dict(settings["tree_scenes"])
+    if sid:
+        saved[_tree_key()] = sid
+    else:
+        saved.pop(_tree_key(), None)
+    settings["tree_scenes"] = saved
+
+
+def on_tree(sc: dict) -> bool:
+    """Is this scene the one the tree shows at power-up? The scene saved from here, as
+    long as the tree still holds its look; else (saved from a phone, or before) the
+    scene with the same look and brightness."""
+    t = state["tree_saved"]
+    if not t or not client.connected:
+        return False
+    sid = settings["tree_scenes"].get(_tree_key())
+    mine = next((s for s in settings["scenes"] if s["id"] == sid), None)
+    if mine is not None and _same_look(mine, t):
+        return sc["id"] == sid
+    return _same_look(sc, t) and int(t.get("brightness", -1)) == int(sc.get("brightness", 255))
+
+
+def tree_saved_text() -> str:
+    t = state["tree_saved"]
+    if not t:
+        return "the default (slow candy cane, 20 %)"
+    what = (t["effect"].capitalize() + f" · speed {t.get('speed', 100)} %"
+            + (" · auto" if t.get("auto") else "")) if t["kind"] == "effect" else "Manual colours"
+    return f"{what} · {round(t.get('brightness', 255) / 2.55)} %"
+
+
+async def save_to_tree(sc: Optional[dict] = None) -> Optional[str]:
+    """Show `sc` (or keep the current look) and store it on the tree as its power-up
+    scene. Returns an error message or None."""
+    if not client.connected:
+        return "No tree connected"
+    if not state["can_save"]:
+        return "This tree's firmware cannot save scenes: update it in Settings › Firmware"
+    if sc is not None:
+        await apply_scene(sc)
+    elif renderer.active:
+        return f"{renderer.name} runs on this computer and cannot be saved on the tree"
+    try:
+        rep = await client.check("save", timeout=1.5)
+    except TreeError as e:
+        return str(e).removeprefix("save: ").capitalize()
+    state["tree_saved"] = rep
+    _remember_tree_scene(sc["id"] if sc is not None else None)
+    return None
+
+
+async def forget_tree_scene() -> Optional[str]:
+    """Back to the firmware's default power-up look."""
+    if not client.connected:
+        return "No tree connected"
+    try:
+        await client.check("forget", timeout=1.5)
+    except TreeError as e:
+        return str(e)
+    state["tree_saved"] = None
+    _remember_tree_scene(None)
+    return None
+
+
 def scene_by_id(sid: str) -> Optional[dict]:
     return next((s for s in settings["scenes"] if s["id"] == sid), None)
 
@@ -512,7 +609,11 @@ def remote_state() -> dict:
         "volume": settings["buzzer"]["volume"],
         "mode": mode,
         "scenes": [{"id": s["id"], "name": s["name"], "fav": bool(s.get("fav")),
-                    "kind": s.get("kind"), "effect": s.get("effect")} for s in settings["scenes"]],
+                    "kind": s.get("kind"), "effect": s.get("effect"), "on_tree": on_tree(s)}
+                   for s in settings["scenes"]],
+        "can_save": state["can_save"],
+        "tree_saved": tree_saved_text() if state["can_save"] else None,
+        "tree_has_scene": state["tree_saved"] is not None,
         "teams": state["teams_on"],
         "presence": teams.presence,
         "music": renderer.name == "music sync" and music.running,
@@ -567,6 +668,13 @@ async def remote_action(a: dict) -> dict:
         await apply_scene(sc)
     elif k == "save_scene":
         settings["scenes"] = settings["scenes"] + [current_scene(str(a.get("name", "Scene"))[:40])]
+    elif k == "save_to_tree":               # a scene by id, or the current look
+        sc = scene_by_id(str(a["id"])) if a.get("id") else None
+        if a.get("id") and sc is None:
+            raise KeyError("scene")
+        err = await save_to_tree(sc)
+    elif k == "forget_tree":
+        err = await forget_tree_scene()
     elif k == "teams":
         await set_teams(bool(a["on"]))
     elif k == "music":
@@ -820,6 +928,23 @@ def scenes_card() -> None:
 
             ui.button("Save current", icon="add", on_click=save).props("dense unelevated")
         box = ui.column().classes("w-full gap-1")
+        tree_box = ui.column().classes("w-full gap-0")
+
+        async def to_tree(sc: dict) -> None:
+            err = await save_to_tree(sc)
+            if err:
+                ui.notify(err, type="warning")
+            else:
+                ui.notify(f"'{sc['name']}' is now the tree's power-up scene", type="positive")
+            build()
+
+        async def forget() -> None:
+            err = await forget_tree_scene()
+            if err:
+                ui.notify(err, type="warning")
+            else:
+                ui.notify("The tree starts with its default scene again", type="positive")
+            build()
 
         def update(sid: str, **changes) -> None:
             settings["scenes"] = [dict(s, **changes) if s["id"] == sid else s
@@ -849,10 +974,35 @@ def scenes_card() -> None:
                         ui.button(sc["name"], on_click=lambda sc=sc: apply_scene(sc)).props(
                             "flat dense no-caps").classes("grow justify-start")
                         ui.label(desc).classes("muted text-xs")
+                        if state["can_save"]:
+                            here = on_tree(sc)
+                            ui.button(icon="memory" if here else "file_download",
+                                      on_click=lambda sc=sc: to_tree(sc)).props(
+                                f"flat round dense size=sm color={'green' if here else 'grey'}"
+                            ).tooltip("Shown by the tree at power-up" if here
+                                      else "Save to tree: show this at power-up, without the app")
                         ui.button(icon="close", on_click=lambda sc=sc: delete(sc["id"])).props(
                             "flat round dense size=sm color=grey")
+            tree_box.clear()
+            if state["can_save"]:
+                with tree_box, ui.row().classes("items-center w-full no-wrap gap-2 pt-2"):
+                    ui.icon("memory", size="xs").classes("muted")
+                    ui.label(f"At power-up: {tree_saved_text()}").classes("muted text-xs grow")
+                    if state["tree_saved"]:
+                        ui.button("Reset to default", on_click=forget).props(
+                            "flat dense no-caps size=sm color=grey")
+
+        # rebuild when the tree connects or its saved scene changes (also from a phone)
+        shown = {"sig": None}
+
+        def watch() -> None:
+            sig = (client.connected, state["can_save"], repr(state["tree_saved"]))
+            if sig != shown["sig"]:
+                shown["sig"] = sig
+                build()
 
         build()
+        ui.timer(1.0, watch)
 
 
 def control_tab() -> None:

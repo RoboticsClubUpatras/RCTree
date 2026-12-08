@@ -430,24 +430,9 @@ class LightsPage extends StatelessWidget {
                     child: InkWell(
                       borderRadius: BorderRadius.circular(16),
                       onTap: () => c.applyScene(s.id),
-                      onLongPress: c.isDesktop
+                      onLongPress: c.isDesktop && !c.canSaveToTree
                           ? null
-                          : () async {
-                              final ok = await showDialog<bool>(
-                                  context: context,
-                                  builder: (_) => AlertDialog(
-                                        title: Text('Delete "${s.name}"?'),
-                                        actions: [
-                                          TextButton(
-                                              onPressed: () => Navigator.pop(context, false),
-                                              child: const Text('Cancel')),
-                                          FilledButton(
-                                              onPressed: () => Navigator.pop(context, true),
-                                              child: const Text('Delete')),
-                                        ],
-                                      ));
-                              if (ok == true) c.deleteScene(s.id);
-                            },
+                          : () => _sceneMenu(context, s.id, s.name),
                       child: Ink(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                         decoration: BoxDecoration(
@@ -458,7 +443,13 @@ class LightsPage extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Text(s.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                              Row(mainAxisSize: MainAxisSize.min, children: [
+                                Text(s.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                                if (s.onTree) ...[
+                                  const SizedBox(width: 6),
+                                  Icon(Icons.memory_rounded, size: 16, color: scheme.primary),
+                                ],
+                              ]),
                               Text(cap(s.subtitle),
                                   style: const TextStyle(fontSize: 12, color: Colors.white54)),
                             ]),
@@ -467,8 +458,66 @@ class LightsPage extends StatelessWidget {
                   ),
               ]),
             ),
+            if (c.canSaveToTree)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(children: [
+                  const Icon(Icons.memory_rounded, size: 16, color: Colors.white54),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text('At power-up: ${c.powerUpText}',
+                        style: const TextStyle(fontSize: 12, color: Colors.white54)),
+                  ),
+                  if (c.hasTreeScene)
+                    TextButton(onPressed: c.forgetTreeScene, child: const Text('Reset')),
+                ]),
+              ),
+            if (c.canSaveToTree)
+              const Text('Long-press a scene to keep it on the tree for power-up.',
+                  style: TextStyle(fontSize: 11, color: Colors.white38)),
           ]),
     ]);
+  }
+
+  /// Long-press on a scene: keep it on the tree for power-up, or delete it.
+  Future<void> _sceneMenu(BuildContext context, String id, String name) async {
+    final pick = await showModalBottomSheet<String>(
+        context: context,
+        builder: (_) => SafeArea(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                ListTile(title: Text(name, style: const TextStyle(fontWeight: FontWeight.w600))),
+                if (c.canSaveToTree)
+                  ListTile(
+                    leading: const Icon(Icons.memory_rounded),
+                    title: const Text('Save to tree'),
+                    subtitle: const Text('The tree shows it at power-up, without the app'),
+                    onTap: () => Navigator.pop(context, 'tree'),
+                  ),
+                if (!c.isDesktop)
+                  ListTile(
+                    leading: const Icon(Icons.delete_outline_rounded),
+                    title: const Text('Delete'),
+                    onTap: () => Navigator.pop(context, 'delete'),
+                  ),
+              ]),
+            ));
+    if (pick == 'tree') await c.saveToTree(id);
+    if (pick == 'delete' && context.mounted) {
+      final ok = await showDialog<bool>(
+          context: context,
+          builder: (_) => AlertDialog(
+                title: Text('Delete "$name"?'),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(context, false),
+                      child: const Text('Cancel')),
+                  FilledButton(
+                      onPressed: () => Navigator.pop(context, true),
+                      child: const Text('Delete')),
+                ],
+              ));
+      if (ok == true) c.deleteScene(id);
+    }
   }
 
   Future<void> _saveScene(BuildContext context) async {

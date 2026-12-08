@@ -71,7 +71,8 @@ Click a clip or its **▶ Watch video** button to play the full video
 
 1. Plug the assembled tree into a computer with a **data** USB-C cable. It
    plays a short jingle, the status LED blinks once a second and the LEDs
-   show a slow candy cane. The other effects are chosen from the app.
+   show a slow candy cane (or the scene you saved on it from the app). The
+   other effects are chosen from the app.
 2. Start the control dashboard, either way:
    - **Packaged app** (no Python needed): `RCTree.app` / `RCTree.exe` from
      the [latest release](https://github.com/RoboticsClubUpatras/RCTree/releases/latest), see the
@@ -249,8 +250,13 @@ touch the LED code:
 - **Effects:** cascade, rainbow, spin (lighthouse), twinkle, candy cane,
   breathe and walk (one LED at a time in white). Each effect is one file
   that registers itself and uses the 3D LED geometry. After power-up the
-  tree shows a **slow candy cane**; the other effects (and auto mode, which
-  cycles through them every 15 s) are chosen from the app.
+  tree shows a **slow candy cane** at 20 % brightness; the other effects
+  (and auto mode, which cycles through them every 15 s) are chosen from the
+  app.
+- **Power-up scene**: a scene saved from the desktop or mobile app (an
+  effect with its speed and auto mode, or hand-set colours, plus brightness
+  and white balance) is kept in the last flash page and replaces the candy
+  cane at power-up. Firmware updates do not erase it.
 - **Boot jingle**: the opening of "Jingle Bells" on the buzzer at every
   power-up (can be turned off in Kconfig).
 - **Status LED** blinks once a second from a kernel timer, whatever else is
@@ -363,7 +369,9 @@ tree's VEML7700 measures, or can be set by hand.
 
 - **Scenes**: save the current look (effect and its settings, or hand-set
   colours for every LED), recall it with one click, star favourites; they
-  are in the top bar and the tray menu too.
+  are in the top bar and the tray menu too. The chip button next to a scene
+  keeps it on the tree for power-up, so it starts that way with no
+  computer.
 - **Offline preview**: with no tree connected, the tree's effects run in the
   app (ports of the firmware effects, same maths and timing) and animate the
   model.
