@@ -219,7 +219,8 @@ the app up to the hardware maximum.
   the 3D twin always match the real layout.
 - Bring-up findings: an I²C line on one half held at ~1 V turned out to be a
   solder fault on the driver (fixed by a reflow); on the first main board IC4
-  (MTCH102) never reports a touch, so the touch pads are parked in firmware.
+  (MTCH102) never reports a touch, a fault on that board: the touch pads work
+  on the others.
 
 <p align="center">
   <img src="docs/images/led_geometry.svg" alt="Generated LED map: oblique and top view with pixel indices" width="640">
@@ -554,8 +555,9 @@ docs/
 ## Status and credits
 
 - **Hardware:** main board and two halves assembled and working (all 28
-  LEDs, light sensor, buzzer, USB). Touch pads parked (IC4 does not report
-  touches on the first board). BME688 and IMU not fitted.
+  LEDs, light sensor, buzzer, USB, touch pads: front = next effect, back =
+  auto mode on/off; on the first board IC4 is faulty). BME688 and IMU not
+  fitted.
 - **Firmware:** effects (a slow candy cane after power-up, the rest from the
   apps), USB network link (one firmware for Windows, macOS and Linux),
   telemetry, per-LED control, DDP, buzzer audio, USB firmware update, boot

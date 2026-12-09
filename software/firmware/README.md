@@ -57,7 +57,7 @@ firmware/                     Zephyr module (zephyr/module.yml)
         ├── sensors.c         VEML7700, MCU temp/VDDA; BME688/IMU when fitted
         ├── buzzer.c          TIM15: tones, note sequences, 8 kHz PCM
         ├── dfu.c             reboot into the ROM USB DFU bootloader
-        ├── touch.c, ui.c     touch pads (parked, see below)
+        ├── touch.c, ui.c     touch pads (see below)
         ├── effects/          one file per effect, self-registering
         └── generated/        rctree_led_map.[ch] (do not edit)
 ```
@@ -227,7 +227,7 @@ scripts/rtt.sh
   and colour correction, in the last 2 KB flash page (`scene_partition` in
   the board DTS, outside the image so DFU leaves it alone). `forget` brings
   the default back. The other effects are
-  chosen from the app (or the touch pads, once fitted): cascade, rainbow,
+  chosen from the app or the touch pads: cascade, rainbow,
   spin, twinkle, candy, breathe, walk (one LED at a time in white, index
   order; the speed setting sets the pace, 100 % = 8 LEDs/s). Auto mode
   (from the app) cycles through them every 15 s.
@@ -238,9 +238,9 @@ scripts/rtt.sh
 - Buzzer audio (UDP 5578) sets the 64 kHz PWM duty directly over the full
   0-100 % range; 50 ms of silence fades the output fully off (no hum).
 
-## Touch pads (parked)
+## Touch pads
 
-`app/src/touch.c` + `app/src/ui.c` (enable with `CONFIG_RCTREE_TOUCH=y`):
+`app/src/touch.c` + `app/src/ui.c` (`CONFIG_RCTREE_TOUCH=y`, on by default):
 
 - At boot the MTCH102 sensitivity (MTSA, driven by DAC1_OUT2 / PA5;
   3.3 V = least, 0 V = most sensitive) is swept from least to most
@@ -253,10 +253,12 @@ scripts/rtt.sh
 - A "press" longer than 7 s is treated as a false trigger and lowers the
   sensitivity one step (the MTCH102 itself releases after 10 s).
 
-Status on the first board: calibration runs and stays quiet (no
-self-triggers down to 0 V, even at 900 mA LED load), but IC4 never pulls
-MTO0/MTO1 low when a pad is touched. Check IC4 orientation, VDD/MTPM = 3.3 V,
-MTSA ~0.15 V, and that pin 7 drops when TS1 is touched; reflow IC4 if not.
+Status: tested on a second board: each pad reads touched 100 % of the time
+with a finger on it and 0 % without, across the whole MTSA range (0-3.3 V).
+The pads never self-trigger, so calibration settles at its fallback (about
+0.15 V). On the first board IC4 never pulls MTO0/MTO1 low, even with a
+finger on a pad: a fault on that board (check IC4 orientation and soldering,
+VDD/MTPM = 3.3 V, and that pin 7 drops when TS1 is touched).
 
 ## Adding an effect
 

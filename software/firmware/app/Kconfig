@@ -15,7 +15,7 @@ config RCTREE_DEFAULT_EFFECT
 	default "candy"
 	help
 	  The tree shows this effect on its own, with auto mode off. The other
-	  effects are chosen from the app (or the touch pads, once fitted).
+	  effects are chosen from the app or the touch pads.
 
 config RCTREE_BOOT_IDENTIFY
 	bool "Run the LED identify sequence after boot"

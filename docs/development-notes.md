@@ -11,7 +11,7 @@ and the reasoning.
 - [1. Understanding the design](#1-understanding-the-design)
 - [2. Firmware foundation](#2-firmware-foundation)
 - [3. Hardware bring-up](#3-hardware-bring-up)
-- [4. Touch pads (parked)](#4-touch-pads-parked)
+- [4. Touch pads](#4-touch-pads)
 - [5. USB network interface](#5-usb-network-interface)
 - [6. Control app](#6-control-app)
 - [7. Second round: identity, NCM, audio, scene settings](#7-second-round-identity-ncm-audio-scene-settings)
@@ -87,17 +87,20 @@ scan and multimeter measurements:
 - Logs over RTT: OpenOCD's HLA ST-LINK mode could not do RTT, so
   `scripts/rtt_log.py` reads it with pyOCD.
 
-## 4. Touch pads (parked)
+## 4. Touch pads
 
 The MTCH102 sensitivity input (MTSA) is driven by the DAC, so the firmware
 calibrates at boot: it sweeps from least to most sensitive until a pad fires
 on its own, re-tests each hit, backs off a margin and verifies 2 s of quiet.
 Pad 1 cycles effects, pad 2 toggles auto mode.
 
-Calibration works and stays quiet even under full LED load, but **IC4 never
-pulls its outputs low when touched**. That is a hardware fault on the first
-board, so touch is disabled (`CONFIG_RCTREE_TOUCH=n`) until IC4 is checked
-and reflowed.
+On the first board **IC4 never pulls its outputs low**, even with a finger
+on a pad, so touch was disabled at first. A diagnostic build that sampled
+both outputs across the whole MTSA range (0-3.3 V) then showed the pattern
+on a second board: 0 % touched without a finger and 100 % with one, on both
+pads and at every sensitivity, with no self-triggering at all. So the design
+works and the first board's IC4 is faulty; touch is now enabled by default
+(`CONFIG_RCTREE_TOUCH=y`).
 
 ## 5. USB network interface
 
@@ -361,7 +364,7 @@ it unsigned).
   measure how much current common phones supply before raising the 400 mA
   default.
 
-- **Touch**: IC4 on the first board needs checking/reflow.
+- **Touch**: IC4 on the first board needs checking/reflow (other boards work).
 - **USB link-up on macOS** is intermittent (section 10); the app recovers
   it automatically. A USB trace (or SWD with RTT logs) is needed to find the
   firmware/host race.
