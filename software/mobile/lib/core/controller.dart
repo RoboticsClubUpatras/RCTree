@@ -639,7 +639,7 @@ class TreeController extends ChangeNotifier {
   String get powerUpText {
     if (isDesktop) return _deskTreeSaved ?? '';
     final t = treeSaved;
-    if (t == null) return 'the default (slow candy cane, 20 %)';
+    if (t == null) return 'the default (slow candy cane, 50 %)';
     final pct = ((t['brightness'] ?? 255) / 2.55).round();
     if (t['kind'] != 'effect') return 'manual colours · $pct %';
     return '${t['effect']} · speed ${t['speed']} %${t['auto'] == true ? ' · auto' : ''} · $pct %';

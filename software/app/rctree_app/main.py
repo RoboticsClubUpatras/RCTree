@@ -546,7 +546,7 @@ def on_tree(sc: dict) -> bool:
 def tree_saved_text() -> str:
     t = state["tree_saved"]
     if not t:
-        return "the default (slow candy cane, 20 %)"
+        return "the default (slow candy cane, 50 %)"
     what = (t["effect"].capitalize() + f" · speed {t.get('speed', 100)} %"
             + (" · auto" if t.get("auto") else "")) if t["kind"] == "effect" else "Manual colours"
     return f"{what} · {round(t.get('brightness', 255) / 2.55)} %"

@@ -91,7 +91,7 @@ Colours are `"rrggbb"` hex. Writing pixels pauses the effects until
 
 The tree can keep one scene in its last flash page (2 KB, kept by firmware
 updates) and shows it at power-up instead of the default (slow candy cane,
-brightness 51 = 20 %).
+brightness 128 = 50 %).
 
 | cmd | arguments | notes |
 |---|---|---|

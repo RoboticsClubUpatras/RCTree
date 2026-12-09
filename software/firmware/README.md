@@ -186,6 +186,16 @@ source scripts/env.sh
 west build -b rctree -d build app
 ```
 
+## Flash many trees over USB (no debugger)
+
+Build, then plug trees in one or several at a time; each is switched to its
+ROM bootloader, flashed, verified and checked to come back with the new
+version (trees already on it are skipped, saved scenes are kept):
+
+```bash
+../app/.venv/bin/python ../app/tools/flash_trees.py build/zephyr/zephyr.bin
+```
+
 ## Flash and logs (ST-LINK on J1 or J2)
 
 OpenOCD is the default runner (`brew install open-ocd`). After programming,
@@ -220,8 +230,8 @@ scripts/rtt.sh
 - At boot the buzzer plays the opening of "Jingle Bells" (~3 s,
   `CONFIG_RCTREE_BOOT_JINGLE`, on by default).
 - After power-up the tree shows a slow candy cane (one turn every 6 s,
-  `CONFIG_RCTREE_DEFAULT_EFFECT`) with auto mode off, at brightness 51/255
-  (20 %, `CONFIG_LED_CTRL_DEFAULT_BRIGHTNESS`), unless a scene was saved on
+  `CONFIG_RCTREE_DEFAULT_EFFECT`) with auto mode off, at brightness 128/255
+  (50 %, `CONFIG_LED_CTRL_DEFAULT_BRIGHTNESS`), unless a scene was saved on
   it: the `save` command (PROTOCOL.md, *Power-up scene*) keeps the current
   effect with its speed and auto mode, or the live pixels, plus brightness
   and colour correction, in the last 2 KB flash page (`scene_partition` in

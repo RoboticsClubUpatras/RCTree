@@ -251,7 +251,7 @@ touch the LED code:
 - **Effects:** cascade, rainbow, spin (lighthouse), twinkle, candy cane,
   breathe and walk (one LED at a time in white). Each effect is one file
   that registers itself and uses the 3D LED geometry. After power-up the
-  tree shows a **slow candy cane** at 20 % brightness; the other effects
+  tree shows a **slow candy cane** at 50 % brightness; the other effects
   (and auto mode, which cycles through them every 15 s) are chosen from the
   app.
 - **Power-up scene**: a scene saved from the desktop or mobile app (an

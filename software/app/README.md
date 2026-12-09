@@ -86,7 +86,7 @@ NetworkManager).
   itself (in its flash), so the tree shows it every time it powers up, even
   with no computer. The button turns green on the scene the tree holds, and
   the line under the list says what the tree starts with; **Reset to
-  default** brings back the slow candy cane at 20 %. Needs firmware with
+  default** brings back the slow candy cane at 50 %. Needs firmware with
   scene saving: older trees hide the button (update in *Settings ›
   Firmware*). Music sync and Teams status run on the computer, so they
   cannot be saved on the tree.

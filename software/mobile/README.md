@@ -32,7 +32,7 @@ slowly and can be turned by dragging.
 tree**: the tree keeps it in its own flash and shows it every time it powers
 up, with no phone or computer. A chip icon marks the scene the tree holds;
 the line under the scenes says what the tree starts with, and **Reset**
-brings back the default (slow candy cane, 20 %). This works over USB-C and
+brings back the default (slow candy cane, 50 %). This works over USB-C and
 through the desktop app (then it saves one of the computer's scenes). Trees
 with older firmware do not offer it: update the firmware first.
 
