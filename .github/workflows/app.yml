@@ -23,7 +23,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-latest
+          # Apple Silicon (native app for M-series Macs); macos-latest's pool is
+          # often out of capacity, macos-15 is a separate one
+          - os: macos-15
             artifact: software/app/dist/RCTree-macos.zip
           - os: windows-latest
             artifact: software/app/dist/RCTree-windows.zip
@@ -34,9 +36,9 @@ jobs:
       run:
         working-directory: software/app
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -59,7 +61,7 @@ jobs:
       - name: Build
         run: python tools/build_app.py
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
         continue-on-error: true   # the account's artifact storage may be full
         with:
