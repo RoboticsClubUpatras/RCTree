@@ -1,0 +1,39 @@
+# GitHub's hosted macOS pools sometimes have no free machine: the job then
+# waits, and is cancelled with "The job was not acquired by Runner of type
+# hosted even after multiple attempts". That left the macOS and iOS builds
+# (and so a release) failing for no reason in the code. This re-runs only
+# those jobs, up to two more times; when the re-run succeeds on a version tag,
+# "Publish release" runs again and publishes the draft.
+name: Retry builds without a runner
+
+on:
+  workflow_run:
+    workflows: ["App builds", "Mobile builds"]
+    types: [completed]
+
+permissions:
+  actions: write          # re-run the jobs
+  checks: read            # read why they stopped
+
+jobs:
+  retry:
+    if: >-
+      github.event.workflow_run.conclusion != 'success' &&
+      github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    steps:
+      - name: Re-run jobs that never got a machine
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          stuck=0
+          for job in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs" \
+                       --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | .id'); do
+            if gh api "repos/$GITHUB_REPOSITORY/check-runs/$job/annotations" --jq '.[].message' \
+               | grep -q "not acquired by Runner"; then stuck=1; fi
+          done
+          if [ "$stuck" = 0 ]; then echo "failed for another reason: not retrying"; exit 0; fi
+          echo "a job got no runner: re-running the failed jobs of run $RUN"
+          gh run rerun "$RUN" --failed --repo "$GITHUB_REPOSITORY"

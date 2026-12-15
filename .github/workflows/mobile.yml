@@ -5,8 +5,9 @@
 #                           your Apple ID and installs it, no Xcode needed
 #   RCTree-ios-unsigned.zip the same Runner.app, for signing in Xcode
 # On a version tag (v*) the builds are attached to that tag's GitHub release
-# (create the release first, e.g. as a draft); other runs keep them as
-# artifacts for 7 days.
+# (create the release first, e.g. as a draft). Pull requests and manual runs
+# (Actions > Run workflow) keep them as artifacts for 2 days; plain pushes
+# only check that everything builds.
 name: Mobile builds
 
 on:
@@ -56,12 +57,14 @@ jobs:
       - run: flutter build apk --release
       - run: cp build/app/outputs/flutter-apk/app-release.apk RCTree-android.apk
       - uses: actions/upload-artifact@v7
-        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        # only for pull requests and manual runs: plain pushes just test the build,
+        # so the free plan's 0.5 GB of Actions storage isn't filled every push
+        if: ${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' }}
         continue-on-error: true   # the account's artifact storage may be full
         with:
           name: RCTree-android
           path: software/mobile/RCTree-android.apk
-          retention-days: 7
+          retention-days: 2
       - name: Attach to the release
         if: ${{ startsWith(github.ref, 'refs/tags/v') }}
         env:
@@ -90,14 +93,16 @@ jobs:
           mkdir -p Payload && cp -R Runner.app Payload/
           zip -qry ../../../RCTree-ios-unsigned.ipa Payload
       - uses: actions/upload-artifact@v7
-        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        # only for pull requests and manual runs: plain pushes just test the build,
+        # so the free plan's 0.5 GB of Actions storage isn't filled every push
+        if: ${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' }}
         continue-on-error: true   # the account's artifact storage may be full
         with:
           name: RCTree-ios-unsigned
           path: |
             software/mobile/RCTree-ios-unsigned.ipa
             software/mobile/RCTree-ios-unsigned.zip
-          retention-days: 7
+          retention-days: 2
       - name: Attach to the release
         if: ${{ startsWith(github.ref, 'refs/tags/v') }}
         env:

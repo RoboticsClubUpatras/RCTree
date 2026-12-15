@@ -1,8 +1,9 @@
 # Builds the installable RCTree control app for macOS, Windows and Linux.
 # Artifacts: RCTree-macos.zip (RCTree.app), RCTree-windows.zip, RCTree-linux.tar.gz.
 # On a version tag (v*) the builds are attached to that tag's GitHub release
-# (create the release first, e.g. as a draft); other runs keep them as
-# artifacts for 7 days.
+# (create the release first, e.g. as a draft). Pull requests and manual runs
+# (Actions > Run workflow) keep them as artifacts for 2 days; plain pushes
+# only check that everything builds.
 name: App builds
 
 on:
@@ -62,13 +63,15 @@ jobs:
         run: python tools/build_app.py
 
       - uses: actions/upload-artifact@v7
-        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        # only for pull requests and manual runs: plain pushes just test the build,
+        # so the free plan's 0.5 GB of Actions storage isn't filled every push
+        if: ${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' }}
         continue-on-error: true   # the account's artifact storage may be full
         with:
           name: RCTree-${{ runner.os }}
           path: ${{ matrix.artifact }}
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 2
 
       - name: Attach to the release
         if: ${{ startsWith(github.ref, 'refs/tags/v') }}
