@@ -109,6 +109,7 @@ def main() -> None:
     print("Plug in trees with a data USB-C cable. Ctrl-C to stop.\n", flush=True)
 
     done, silent_since = set(), {}
+    busy_until = time.monotonic() + 15       # --once: give trees time to appear
     while True:
         trees = answering_trees()
         todo = {t: v for t, v in trees.items() if t not in done}
@@ -128,10 +129,13 @@ def main() -> None:
                 print(f"  {tree_id}: link down, reconnecting its USB", flush=True)
                 usb_reset()
                 silent_since[tree_id] = now
+                busy_until = now + 20                 # it re-enumerates meanwhile
         # unplugged trees may come back later (e.g. a second round)
         present = {link.tree_id for link in network.find_links()}
         done &= present | set(trees)
-        if once and not todo and not silent_trees():
+        if todo:
+            busy_until = time.monotonic() + 5
+        if once and not todo and not silent_trees() and time.monotonic() > busy_until:
             break
         time.sleep(2)
 
